@@ -1,5 +1,4 @@
-# 3.16 for FetchContent_MakeAvailable (3.14+), with margin to spare.
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
 project(SquaredleSolver)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -45,7 +44,7 @@ add_library(solver_core STATIC
     src/wordlist.cpp
 )
 
-target_compile_features(solver_core PUBLIC cxx_std_20)
+target_compile_features(solver_core PUBLIC cxx_std_23)
 
 target_include_directories(solver_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
 

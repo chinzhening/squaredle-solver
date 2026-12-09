@@ -7,8 +7,8 @@ while the C++ solver is a standalone executable that solves the board using a ba
 
 - Python 3.13+
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (manages the virtual environment and Python dependencies)
-- g++ with C++20 support (MinGW on Windows)
-- CMake 3.16+: https://cmake.org/download/
+- g++ with C++23 support
+- CMake 3.20+: https://cmake.org/download/
 
 Python dependencies (Playwright, BeautifulSoup4, pydantic-settings, ...) are declared in `python/pyproject.toml` and installed by `uv sync`.
 
@@ -92,6 +92,7 @@ a partial unique index over documents whose `puzzle_date` is a real date.
 once after word input.
 
 `schema_version` marks what a document carries
+
 - unversioned predates `puzzle_date`
 - version 1 predates `outcomes`.
 
