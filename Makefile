@@ -5,9 +5,10 @@ UV :=  uv run --directory python
 
 JOBS := $(shell nproc)
 
-.PHONY: help build bench test lint lint-cpp lint-py format run clean
+.PHONY: help setup build bench test lint lint-cpp lint-py format run clean
 
 help:
+	@echo "setup   install Python deps, Chromium and git hooks"  
 	@echo "build   compile the C++ solver"
 	@echo "bench   compile and benchmark the C++ solvers"
 	@echo "test    build, then test the solver through pytest"
@@ -15,6 +16,11 @@ help:
 	@echo "format  rewrite C++ and Python to the standard style"
 	@echo "run     play today's puzzle without saving"
 	@echo "clean   delete the C++ build"
+
+setup:
+	uv sync --directory python
+	$(UV) playwright install chromium
+	$(UV) pre-commit install --hook-type pre-commit --hook-type pre-push
 
 build:
 	cmake -S cpp -B $(CPP_BUILD) -DCMAKE_BUILD_TYPE=Release

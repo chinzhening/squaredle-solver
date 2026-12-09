@@ -11,14 +11,29 @@ while the C++ solver is a standalone executable that solves the board using a ba
 
 ## setup
 
+Install system dependencies. On other distros, install the tools listed under requirements with your package manager.
+
+```bash
+# Arch
+sudo pacman -S --needed base-devel cmake uv
+# optional, for editor support
+sudo pacman -S --needed clang
+```
+
+Clone repo, set up and test
+
 ```bash
 git clone https://github.com/chinzhening/squaredle-solver.git
 cd squaredle-solver
-uv run --directory python playwright install chromium
+make setup
 make test
 ```
 
-On Ubuntu or Debian, add `--with-deps` to the playwright command.
+On Ubuntu or Debian, if Chromium fails to launch, install its system libraries:
+
+```bash
+sudo python/.venv/bin/playwright install-deps chromium
+```
 
 ## usage
 
