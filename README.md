@@ -5,64 +5,24 @@ while the C++ solver is a standalone executable that solves the board using a ba
 
 ## requirements
 
-- Python 3.13+
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) (manages the virtual environment and Python dependencies)
-- g++ with C++23 support
-- CMake 3.20+: https://cmake.org/download/
+- Linux
+- [uv](https://docs.astral.sh/uv/) (installs Python and its dependencies)
+- g++ with C++23 support, CMake 3.20+ and make
 
-Python dependencies (Playwright, BeautifulSoup4, pydantic-settings, ...) are declared in `python/pyproject.toml` and installed by `uv sync`.
+## setup
 
-## installation
+```bash
+git clone https://github.com/chinzhening/squaredle-solver.git
+cd squaredle-solver
+uv run --directory python playwright install chromium
+make test
+```
 
-1. **Clone this repository:**
-
-   ```powershell
-   git clone https://github.com/chinzhening/squaredle-solver.git
-   cd squaredle-solver
-   ```
-
-2. **Install the Python dependencies.** `uv sync` creates `python/.venv` and installs
-   everything from the lockfile, so there is no virtual environment to set up by hand.
-
-   ```powershell
-   cd python
-   uv sync
-   uv run playwright install
-   ```
-
-3. **Configure (optional).** Every setting has a working default, so a fresh clone runs
-   without any configuration. To solve the XP board or write results to MongoDB, copy the
-   example file and edit it:
-
-   ```powershell
-   copy .env.example .env
-   ```
-
-4. **Build the C++ executable.** On Windows (PowerShell):
-
-   ```powershell
-   .\cpp\scripts\build.ps1
-   ```
-
-   This writes `cpp/build/main.exe`, which is where `SOLVER_PATH` points by default.
-
-5. **Run the tests.** Requires step 4 to have been run first. The fixture
-   tests drive the binary through `squaredle.solver.solve`, so they run
-   anywhere Python does:
-
-   ```powershell
-   cd python
-   uv run pytest -v
-   ```
+On Ubuntu or Debian, add `--with-deps` to the playwright command.
 
 ## usage
 
-Run the Python script:
-
-```powershell
-cd python
-uv run python -m squaredle
-```
+Run `make` to list all commands. `make run` plays today's puzzle without saving.
 
 ## result schema
 
@@ -104,50 +64,29 @@ A null `outcomes` means the run measured nothing, not nothing rejected.
 
 Timings come from [Google Benchmark](https://github.com/google/benchmark), pinned to
 `v1.9.5` and fetched automatically on first use. It is gated behind
-`-DBUILD_BENCHMARKS=ON`, so a normal `build.ps1` needs no network and pulls in no
+`-DBUILD_BENCHMARKS=ON`, so `make bench` needs no network and pulls in no
 dependencies.
 
-```powershell
-# Build and run the whole suite
-.\cpp\scripts\benchmark.ps1
+```bash
+# Build and run the whole suite; optionally forward Google Benchmark arguments
+make bench
+make bench ARGS="--benchmark_filter=BM_SolveBoard"
 
-# Any Google Benchmark flag is forwarded to the binary
-.\cpp\scripts\benchmark.ps1 --benchmark_filter=BM_SolveBoard
-
-# Run directly once built, skipping the CMake reconfigure
-.\cpp\build\bench.exe --benchmark_filter="BM_LoadWordTrie|BM_EndToEnd"
-.\cpp\build\bench.exe --benchmark_list_tests=true
+# Use cpp/build/bench to run the build binary directly
+cpp/build/bench --benchmark_filter="BM_LoadWordTrie|BM_EndToEnd"
+cpp/build/bench --benchmark_list_tests=true
 ```
 
 Registered benchmarks: `BM_LoadWordTrie`, `BM_SolveBoard/{3x3,4x4,5x5}` and
 `BM_EndToEnd/4x4`. Boards are transcribed from `tests/boards`.
 
-**Before trusting a number**, check the run-to-run spread. This project is
-developed on a hybrid laptop CPU where background load and core migration move
-results by tens of percent. Run this twice and compare the `_cv` rows:
-
-```powershell
-.\cpp\build\bench.exe --benchmark_repetitions=10 --benchmark_report_aggregates_only=true
-```
-
-Once the machine is quiet, capture a run for the record:
-
-```powershell
-.\cpp\build\bench.exe --benchmark_repetitions=10 `
-    --benchmark_report_aggregates_only=true `
-    --benchmark_format=json > cpp\bench\results\baseline-<date>.json
-```
-
-See [`cpp/bench/RESULTS.md`](cpp/bench/RESULTS.md) for recorded results, the
-environment they were taken in, and the stability gate.
-
 ### diagnostic counters
 
 DFS recursion and backtrack counts are a separate runtime flag, deliberately kept
-out of the timed path. Never benchmark a run with it on:
+out of the timed path.
 
-```powershell
-.\cpp\build\main.exe QUAIHMTNCEIMSSCR 4 --stats
+```bash
+cpp/build/main QUAIHMTNCEIMSSCR 4 --stats
 ```
 
 ## project structure
@@ -155,6 +94,7 @@ out of the timed path. Never benchmark a run with it on:
 ```
 .
 ├── LICENSE
+├── Makefile
 ├── README.md
 ├── cpp
 │   ├── CMakeLists.txt
@@ -163,10 +103,7 @@ out of the timed path. Never benchmark a run with it on:
 │   │   ├── RESULTS.md
 │   │   └── results
 │   ├── data
-│   ├── src
-│   └── scripts
-│       ├── build.ps1
-│       └── benchmark.ps1
+│   └── src
 ├── python
 │   ├── squaredle
 │   │   ├── __main__.py

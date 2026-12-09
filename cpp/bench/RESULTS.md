@@ -1,5 +1,9 @@
 # Benchmark results
 
+> **Historical:** these figures were recorded on Windows in August 2026, with
+> PowerShell scripts that have since been removed. Don't compare them with
+> Linux runs. Commands and memory figures below refer to the old setup.
+
 Tracks solver performance across the arena-trie (WS1) and CSR-serialization
 (WS2) work, and the comparison between trie representations (pointer,
 flat-array, and later double-array / sparse / DAWG). Every number here must be
@@ -24,17 +28,17 @@ see [Caveat: `-Baseline` cannot measure working set](#caveat--baseline-cannot-me
 
 ## Environment
 
-| | |
-|---|---|
-| CPU | 12th Gen Intel Core i7-1255U, 10 cores / 12 threads (2 P + 8 E) |
-| Caches | L1d 48 KiB x6, L1i 32 KiB x6, L2 1280 KiB x6, L3 12288 KiB |
-| RAM | 16 GB |
-| OS | Windows 11 Home 10.0.26200 |
-| Compiler | g++ 16.1.0 (MinGW-w64, x86_64-posix-seh) |
-| Build | CMake 4.0.2, MinGW Makefiles, `-DCMAKE_BUILD_TYPE=Release` |
-| Flags | `-O3 -DNDEBUG` (gnu++20) |
-| Google Benchmark | v1.9.5, pinned via FetchContent |
-| Machine idle | 2026-08-10 capture: yes; 2026-08-15 and 2026-08-16: no |
+|                  |                                                                 |
+| ---------------- | --------------------------------------------------------------- |
+| CPU              | 12th Gen Intel Core i7-1255U, 10 cores / 12 threads (2 P + 8 E) |
+| Caches           | L1d 48 KiB x6, L1i 32 KiB x6, L2 1280 KiB x6, L3 12288 KiB      |
+| RAM              | 16 GB                                                           |
+| OS               | Windows 11 Home 10.0.26200                                      |
+| Compiler         | g++ 16.1.0 (MinGW-w64, x86_64-posix-seh)                        |
+| Build            | CMake 4.0.2, MinGW Makefiles, `-DCMAKE_BUILD_TYPE=Release`      |
+| Flags            | `-O3 -DNDEBUG` (gnu++20)                                        |
+| Google Benchmark | v1.9.5, pinned via FetchContent                                 |
+| Machine idle     | 2026-08-10 capture: yes; 2026-08-15 and 2026-08-16: no          |
 
 The project requires C++20 (`target_compile_features ... cxx_std_20`) for the
 `CharAutomaton` concept. No `-std=` flag appears in the compile line because
@@ -50,10 +54,10 @@ practical floor for the microbenchmarks and ~10% for cold-start.
 
 The two disagree by ~35%, and each answers a different question.
 
-| | What it measures | Use it for |
-|---|---|---|
+|                  | What it measures                                      | Use it for                                        |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------------- |
 | **Steady-state** | In-process loop, allocator warmed by prior iterations | A/B comparison between workstreams — low variance |
-| **Cold-start** | Fresh process per run | The headline — this is what actually ships |
+| **Cold-start**   | Fresh process per run                                 | The headline — this is what actually ships        |
 
 The solver builds its trie once and exits, so **it never reaches the allocator
 steady state the benchmark loop enjoys**. 436k individual `new TrieNode` calls
@@ -70,23 +74,23 @@ Measured only in steady state, WS1 will look weaker than it is in production.
 Steady-state: [`results/baseline-2026-08-10.json`](results/baseline-2026-08-10.json)
 (10 repetitions, 8s warmup per benchmark).
 
-| Benchmark | Mean | Median | Stddev | cv |
-|---|---|---|---|---|
-| `BM_LoadWordTrie` | 98.08 ms | 98.57 ms | 5.59 ms | 5.70% |
-| `BM_SolveBoard/3x3` | 8.56 µs | 8.55 µs | 0.15 µs | 1.77% |
+| Benchmark           | Mean     | Median   | Stddev  | cv    |
+| ------------------- | -------- | -------- | ------- | ----- |
+| `BM_LoadWordTrie`   | 98.08 ms | 98.57 ms | 5.59 ms | 5.70% |
+| `BM_SolveBoard/3x3` | 8.56 µs  | 8.55 µs  | 0.15 µs | 1.77% |
 | `BM_SolveBoard/4x4` | 39.20 µs | 38.94 µs | 0.69 µs | 1.75% |
 | `BM_SolveBoard/5x5` | 15.77 µs | 15.81 µs | 0.29 µs | 1.86% |
-| `BM_EndToEnd/4x4` | 90.79 ms | 89.48 ms | 3.13 ms | 3.45% |
+| `BM_EndToEnd/4x4`   | 90.79 ms | 89.48 ms | 3.13 ms | 3.45% |
 
 Cold-start: [`results/coldstart-2026-08-10.json`](results/coldstart-2026-08-10.json)
 (20 fresh `main.exe` invocations on `tests/boards/benchmark-4x4.in`).
 
-| Metric | Value |
-|---|---|
-| Mean | 142.12 ms |
-| Median | 135.54 ms |
-| Stddev | 15.01 ms (cv 10.56%) |
-| Min / Max | 124.66 / 175.32 ms |
+| Metric    | Value                |
+| --------- | -------------------- |
+| Mean      | 142.12 ms            |
+| Median    | 135.54 ms            |
+| Stddev    | 15.01 ms (cv 10.56%) |
+| Min / Max | 124.66 / 175.32 ms   |
 
 ### Reading these numbers
 
@@ -121,25 +125,25 @@ benchmarked as `BM_ReadWordLists` and `BM_InsertWordsIntoTrie`.
 Steady-state: [`results/baseline-2026-08-15.json`](results/baseline-2026-08-15.json)
 (10 repetitions, 8s warmup per benchmark).
 
-| Benchmark | Mean | Median | Stddev | cv |
-|---|---|---|---|---|
-| `BM_LoadWordTrie` | 108.44 ms | 106.61 ms | 11.39 ms | 10.50% |
-| `BM_ReadWordLists` | 7.58 ms | 7.32 ms | 0.90 ms | 11.84% |
-| `BM_InsertWordsIntoTrie` | 85.74 ms | 85.52 ms | 0.84 ms | 0.98% |
-| `BM_SolveBoard/3x3` | 8.55 µs | 8.57 µs | 0.14 µs | 1.69% |
-| `BM_SolveBoard/4x4` | 41.85 µs | 41.77 µs | 0.64 µs | 1.52% |
-| `BM_SolveBoard/5x5` | 18.03 µs | 18.11 µs | 0.61 µs | 3.38% |
-| `BM_EndToEnd/4x4` | 95.83 ms | 95.50 ms | 1.36 ms | 1.42% |
+| Benchmark                | Mean      | Median    | Stddev   | cv     |
+| ------------------------ | --------- | --------- | -------- | ------ |
+| `BM_LoadWordTrie`        | 108.44 ms | 106.61 ms | 11.39 ms | 10.50% |
+| `BM_ReadWordLists`       | 7.58 ms   | 7.32 ms   | 0.90 ms  | 11.84% |
+| `BM_InsertWordsIntoTrie` | 85.74 ms  | 85.52 ms  | 0.84 ms  | 0.98%  |
+| `BM_SolveBoard/3x3`      | 8.55 µs   | 8.57 µs   | 0.14 µs  | 1.69%  |
+| `BM_SolveBoard/4x4`      | 41.85 µs  | 41.77 µs  | 0.64 µs  | 1.52%  |
+| `BM_SolveBoard/5x5`      | 18.03 µs  | 18.11 µs  | 0.61 µs  | 3.38%  |
+| `BM_EndToEnd/4x4`        | 95.83 ms  | 95.50 ms  | 1.36 ms  | 1.42%  |
 
 Cold-start: [`results/coldstart-2026-08-15.json`](results/coldstart-2026-08-15.json)
 (20 fresh `main.exe` invocations on `tests/boards/benchmark-4x4.in`).
 
-| Metric | Value |
-|---|---|
-| Mean | 156.33 ms |
-| Median | 143.97 ms |
-| Stddev | 28.60 ms (cv 18.29%) |
-| Min / Max | 137.54 / 252.34 ms |
+| Metric    | Value                |
+| --------- | -------------------- |
+| Mean      | 156.33 ms            |
+| Median    | 143.97 ms            |
+| Stddev    | 28.60 ms (cv 18.29%) |
+| Min / Max | 137.54 / 252.34 ms   |
 
 **Insertion dominates load time.** ~85.7 ms of the load is trie insertion
 against ~7.6 ms of file I/O and line parsing — an 11:1 split. This confirms
@@ -169,49 +173,49 @@ than benchmark code.
 Steady-state: [`results/baseline-2026-08-16.json`](results/baseline-2026-08-16.json)
 (10 repetitions, 8s warmup per benchmark).
 
-| Benchmark | Mean | Median | Stddev | cv |
-|---|---|---|---|---|
-| `BM_LoadWordTrie` | 93.88 ms | 92.69 ms | 3.62 ms | 3.86% |
-| `BM_ReadWordLists` | 6.31 ms | 6.30 ms | 0.08 ms | 1.31% |
-| `BM_InsertWordsIntoTrie` | 86.70 ms | 86.62 ms | 4.89 ms | 5.64% |
-| `BM_SerializeTrie` | 20.85 ms | 20.86 ms | 0.10 ms | 0.48% |
-| `BM_DeserializeTrie` | 58.48 ms | 58.66 ms | 0.55 ms | 0.94% |
-| `BM_SolveBoard/3x3` | 8.69 µs | 8.67 µs | 0.07 µs | 0.75% |
-| `BM_SolveBoard/4x4` | 42.28 µs | 42.08 µs | 0.47 µs | 1.12% |
-| `BM_SolveBoard/5x5` | 15.75 µs | 15.64 µs | 0.24 µs | 1.52% |
-| `BM_EndToEnd/4x4` | 88.70 ms | 88.02 ms | 1.82 ms | 2.05% |
-| `BM_LoadFlatWordTrie` | 43.51 ms | 43.47 ms | 0.25 ms | 0.57% |
+| Benchmark                    | Mean     | Median   | Stddev  | cv    |
+| ---------------------------- | -------- | -------- | ------- | ----- |
+| `BM_LoadWordTrie`            | 93.88 ms | 92.69 ms | 3.62 ms | 3.86% |
+| `BM_ReadWordLists`           | 6.31 ms  | 6.30 ms  | 0.08 ms | 1.31% |
+| `BM_InsertWordsIntoTrie`     | 86.70 ms | 86.62 ms | 4.89 ms | 5.64% |
+| `BM_SerializeTrie`           | 20.85 ms | 20.86 ms | 0.10 ms | 0.48% |
+| `BM_DeserializeTrie`         | 58.48 ms | 58.66 ms | 0.55 ms | 0.94% |
+| `BM_SolveBoard/3x3`          | 8.69 µs  | 8.67 µs  | 0.07 µs | 0.75% |
+| `BM_SolveBoard/4x4`          | 42.28 µs | 42.08 µs | 0.47 µs | 1.12% |
+| `BM_SolveBoard/5x5`          | 15.75 µs | 15.64 µs | 0.24 µs | 1.52% |
+| `BM_EndToEnd/4x4`            | 88.70 ms | 88.02 ms | 1.82 ms | 2.05% |
+| `BM_LoadFlatWordTrie`        | 43.51 ms | 43.47 ms | 0.25 ms | 0.57% |
 | `BM_InsertWordsIntoFlatTrie` | 38.25 ms | 38.00 ms | 1.31 ms | 3.43% |
-| `BM_SerializeFlatTrie` | 15.84 ms | 15.67 ms | 0.35 ms | 2.23% |
-| `BM_DeserializeFlatTrie` | 13.82 ms | 13.84 ms | 0.09 ms | 0.68% |
-| `BM_SolveFlatBoard/3x3` | 9.08 µs | 9.04 µs | 0.17 µs | 1.89% |
-| `BM_SolveFlatBoard/4x4` | 44.61 µs | 44.56 µs | 1.94 µs | 4.34% |
-| `BM_SolveFlatBoard/5x5` | 17.44 µs | 17.30 µs | 0.85 µs | 4.87% |
-| `BM_EndToEndFlat/4x4` | 62.86 ms | 60.99 ms | 3.33 ms | 5.29% |
+| `BM_SerializeFlatTrie`       | 15.84 ms | 15.67 ms | 0.35 ms | 2.23% |
+| `BM_DeserializeFlatTrie`     | 13.82 ms | 13.84 ms | 0.09 ms | 0.68% |
+| `BM_SolveFlatBoard/3x3`      | 9.08 µs  | 9.04 µs  | 0.17 µs | 1.89% |
+| `BM_SolveFlatBoard/4x4`      | 44.61 µs | 44.56 µs | 1.94 µs | 4.34% |
+| `BM_SolveFlatBoard/5x5`      | 17.44 µs | 17.30 µs | 0.85 µs | 4.87% |
+| `BM_EndToEndFlat/4x4`        | 62.86 ms | 60.99 ms | 3.33 ms | 5.29% |
 
 Cold-start: [`results/coldstart-2026-08-16.json`](results/coldstart-2026-08-16.json)
 (20 fresh `main.exe` invocations on `tests/boards/benchmark-4x4.in`; still the pointer trie —
 the shipped binary is unchanged).
 
-| Metric | Value |
-|---|---|
-| Mean | 147.21 ms |
-| Median | 146.60 ms |
-| Stddev | 10.86 ms (cv 7.38%) |
-| Min / Max | 135.08 / 178.87 ms |
+| Metric    | Value               |
+| --------- | ------------------- |
+| Mean      | 147.21 ms           |
+| Median    | 146.60 ms           |
+| Stddev    | 10.86 ms (cv 7.38%) |
+| Min / Max | 135.08 / 178.87 ms  |
 
 ### Size and memory
 
 Structure counters, identical `nodes` confirming both build the same trie:
 
-| | pointer | flat |
-|---|---|---|
-| Nodes | 436,393 | 436,393 |
-| Serialized | 2.50 MiB | 44.95 MiB |
+|                   | pointer   | flat      |
+| ----------------- | --------- | --------- |
+| Nodes             | 436,393   | 436,393   |
+| Serialized        | 2.50 MiB  | 44.95 MiB |
 | Working-set delta | 93.59 MiB | 46.53 MiB |
 
 Working set from [`results/footprint-2026-08-16.json`](results/footprint-2026-08-16.json)
-(8 fresh processes per representation — see the caveat below, this is *not*
+(8 fresh processes per representation — see the caveat below, this is _not_
 from the `-Baseline` capture).
 
 ### Reading these numbers
@@ -271,7 +275,7 @@ Those are stable — the pointer figure is identical to 3 decimal places across
 all 8 runs, and flat varies by 0.5 MiB. Read `rss_delta_mib` from
 `footprint-*.json` only; ignore the column in `baseline-*.json`.
 
-This is the same warm-allocator effect documented under *Two regimes* above,
+This is the same warm-allocator effect documented under _Two regimes_ above,
 which is why the cold-start regime exists — it just bites the memory metric
 harder than the timing ones, turning a real 93.59 MiB into a literal zero.
 
