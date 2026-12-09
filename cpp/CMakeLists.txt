@@ -48,9 +48,10 @@ target_compile_features(solver_core PUBLIC cxx_std_23)
 
 target_include_directories(solver_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
 
-# Absolute, so both executables resolve it regardless of working directory.
+# Read word lists straight from the source tree; override for packaging
+set(SQUAREDLE_DATA_DIR "${PROJECT_SOURCE_DIR}/data" CACHE PATH "Word list folder")
 target_compile_definitions(solver_core PRIVATE
-    DATA_DIR="${CMAKE_BINARY_DIR}/data"
+    DATA_DIR="${SQUAREDLE_DATA_DIR}"
 )
 
 add_executable(main src/main.cpp)
@@ -59,13 +60,6 @@ target_link_libraries(main PRIVATE solver_core)
 set_target_properties(main PROPERTIES
     OUTPUT_NAME "main"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
-)
-
-# Copy runtime data files beside executable
-add_custom_command(TARGET main POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${PROJECT_SOURCE_DIR}/data
-        $<TARGET_FILE_DIR:main>/data
 )
 
 if (BUILD_BENCHMARKS)
@@ -77,7 +71,4 @@ if (BUILD_BENCHMARKS)
     set_target_properties(bench PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     )
-
-    # `bench` reads the same DATA_DIR, which main's POST_BUILD populates.
-    add_dependencies(bench main)
 endif()
