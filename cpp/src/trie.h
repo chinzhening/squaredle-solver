@@ -7,21 +7,19 @@
 
 /**
  * @brief Node structure for the Trie data structure.
- * 
+ *
  * Each node stores a flag indicating if it represents the end of a word,
  * and a map of child nodes keyed by characters.
  */
 class TrieNode {
-public:
-    bool isEnd = false; /**< True if this node marks the end of a word. */
+   public:
+    bool isEnd = false;                 /**< True if this node marks the end of a word. */
     std::array<TrieNode*, 26> children; /**< Children nodes mapped by character. */
 
     /**
      * @brief Constructs a TrieNode and reserves space for 26 children.
      */
-    TrieNode() {
-        children.fill(nullptr);
-    }
+    TrieNode() { children.fill(nullptr); }
 
     ~TrieNode() {
         for (TrieNode* child : children) {
@@ -39,10 +37,10 @@ public:
  * @brief Trie data structure for efficient insertion and search of strings.
  */
 class Trie {
-private:
+   private:
     TrieNode* root; /**< Root node of the Trie. */
 
-public:
+   public:
     /**
      * @brief Constructs an empty Trie.
      */
@@ -125,5 +123,4 @@ struct TrieAutomaton {
     State transition(State s, char c) const;
     bool valid(State s) const;
     bool terminal(State s) const;
-
 };

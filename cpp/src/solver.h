@@ -18,9 +18,9 @@
  * binary.
  */
 struct SolveStats {
-    size_t recursions = 0;   /**< DFS entries, including immediate rejections. */
-    size_t backtracks = 0;   /**< DFS exits that unwound a placed letter. */
-    size_t transitions = 0;  /**< Automaton transitions attempted, valid or not. */
+    size_t recursions = 0;  /**< DFS entries, including immediate rejections. */
+    size_t backtracks = 0;  /**< DFS exits that unwound a placed letter. */
+    size_t transitions = 0; /**< Automaton transitions attempted, valid or not. */
 };
 
 /**
@@ -30,7 +30,8 @@ struct SolveStats {
  * using the provided automaton to efficiently check for valid words. Words must be at least
  * 4 characters long to be included in the results.
  *
- * @param automaton Reference to a character automaton that provides word validation and transitions.
+ * @param automaton Reference to a character automaton that provides word validation and
+ * transitions.
  * @param letters A string containing letters for the NxN board (length must be size*size).
  * @param size The side length N of the N x N board.
  *
@@ -39,8 +40,9 @@ struct SolveStats {
  * @note The search considers adjacent letters in all 8 directions (horizontal, vertical, diagonal).
  * @note Each letter cell may be used only once per word.
  */
-template<CharAutomaton A>
-std::unordered_set<std::string> basic_solve_board(const A& automaton, const std::string& letters, int size);
+template <CharAutomaton A>
+std::unordered_set<std::string> basic_solve_board(const A& automaton, const std::string& letters,
+                                                  int size);
 
 /**
  * @brief As above, additionally accumulating diagnostic counters.
@@ -49,9 +51,9 @@ std::unordered_set<std::string> basic_solve_board(const A& automaton, const std:
  *
  * @param stats Out parameter; incremented, not reset, by this call.
  */
-template<CharAutomaton A>
-std::unordered_set<std::string> basic_solve_board(const A& automaton, const std::string& letters, int size, SolveStats& stats);
-
+template <CharAutomaton A>
+std::unordered_set<std::string> basic_solve_board(const A& automaton, const std::string& letters,
+                                                  int size, SolveStats& stats);
 
 /**
  * @brief Shared DFS body for both public overloads.
@@ -98,7 +100,7 @@ std::unordered_set<std::string> solve_impl(const A& automaton, const std::string
     }
 
     std::function<void(int, int, typename A::State, std::bitset<36>&)> dfs =
-        [&] (int x, int y, typename A::State node, std::bitset<36>& visited) {
+        [&](int x, int y, typename A::State node, std::bitset<36>& visited) {
             if constexpr (Collect) ++stats->recursions;
 
             // Visited in path
@@ -147,13 +149,14 @@ std::unordered_set<std::string> solve_impl(const A& automaton, const std::string
     return found;
 }
 
-template<CharAutomaton A>
-std::unordered_set<std::string> basic_solve_board(const A& automaton, const std::string& letters, int size) {
+template <CharAutomaton A>
+std::unordered_set<std::string> basic_solve_board(const A& automaton, const std::string& letters,
+                                                  int size) {
     return solve_impl<false>(automaton, letters, size, nullptr);
 }
 
-template<CharAutomaton A>
-std::unordered_set<std::string> basic_solve_board(const A& automaton, const std::string& letters, int size,
-                                                  SolveStats& stats) {
+template <CharAutomaton A>
+std::unordered_set<std::string> basic_solve_board(const A& automaton, const std::string& letters,
+                                                  int size, SolveStats& stats) {
     return solve_impl<true>(automaton, letters, size, &stats);
 }

@@ -51,7 +51,8 @@ std::vector<std::uint8_t> FlatTrie::serialize() const {
 
     std::vector<std::uint8_t> out(sizeof(count) + static_cast<std::size_t>(count) * sizeof(Node));
     std::memcpy(out.data(), &count, sizeof(count));
-    std::memcpy(out.data() + sizeof(count), nodes_.data(), static_cast<std::size_t>(count) * sizeof(Node));
+    std::memcpy(out.data() + sizeof(count), nodes_.data(),
+                static_cast<std::size_t>(count) * sizeof(Node));
     return out;
 }
 
@@ -63,29 +64,27 @@ FlatTrie FlatTrie::deserialize(const std::vector<std::uint8_t>& data) {
     std::uint32_t count;
     std::memcpy(&count, data.data(), sizeof(count));
 
-    const std::size_t expected = sizeof(count) + static_cast<std::size_t>(count) * sizeof(FlatTrie::Node);
+    const std::size_t expected =
+        sizeof(count) + static_cast<std::size_t>(count) * sizeof(FlatTrie::Node);
     if (data.size() != expected) {
         throw std::runtime_error("FlatTrie::deserialize: size mismatch");
     }
 
     FlatTrie trie;
     trie.nodes_.resize(count);
-    std::memcpy(trie.nodes_.data(), data.data() + sizeof(count), static_cast<std::size_t>(count) * sizeof(Node));
+    std::memcpy(trie.nodes_.data(), data.data() + sizeof(count),
+                static_cast<std::size_t>(count) * sizeof(Node));
     return trie;
 }
 
-FlatTrieAutomaton::State FlatTrieAutomaton::root() const {
-    return 0;
-}
+FlatTrieAutomaton::State FlatTrieAutomaton::root() const { return 0; }
 
 FlatTrieAutomaton::State FlatTrieAutomaton::transition(State s, char c) const {
     if (s == FlatTrie::kNull || c < 'A' || c > 'Z') return FlatTrie::kNull;
     return trie.nodes()[s].children[static_cast<std::size_t>(c - 'A')];
 }
 
-bool FlatTrieAutomaton::valid(State s) const {
-    return s != FlatTrie::kNull;
-}
+bool FlatTrieAutomaton::valid(State s) const { return s != FlatTrie::kNull; }
 
 bool FlatTrieAutomaton::terminal(State s) const {
     return s != FlatTrie::kNull && trie.nodes()[s].isEnd;
