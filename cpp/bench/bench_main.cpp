@@ -25,7 +25,6 @@
 
 #include <benchmark/benchmark.h>
 
-#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -34,12 +33,6 @@
 #include "trie.h"
 #include "trie_builder.h"
 #include "wordlist.h"
-
-#ifdef _WIN32
-// Order matters: windows.h must precede psapi.h.
-#include <psapi.h>
-#include <windows.h>
-#endif
 
 namespace {
 
@@ -85,24 +78,6 @@ struct Representation<FlatTrie> {
 
 template <typename T>
 using AutomatonFor = typename Representation<T>::Automaton;
-
-/**
- * @brief Current working-set size, or 0 where unsupported.
- *
- * Working set is an approximation of RSS: it excludes paged-out pages and
- * includes allocator slack, so treat the deltas below as indicative rather
- * than exact heap accounting. It is the one metric Google Benchmark has no
- * native support for.
- */
-std::size_t current_rss_bytes() {
-#ifdef _WIN32
-    PROCESS_MEMORY_COUNTERS pmc{};
-    if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc))) {
-        return static_cast<std::size_t>(pmc.WorkingSetSize);
-    }
-#endif
-    return 0;
-}
 
 constexpr double kBytesPerMiB = 1024.0 * 1024.0;
 
@@ -211,12 +186,8 @@ void BM_Footprint(benchmark::State& state) {
     const std::vector<std::string> words = read_words_from_files();
 
     for (auto _ : state) {
-        const std::size_t before = current_rss_bytes();
         T trie = build_trie<T>(words);
-        const std::size_t after = current_rss_bytes();
 
-        state.counters["rss_delta_mib"] =
-            after > before ? static_cast<double>(after - before) / kBytesPerMiB : 0.0;
         state.counters["nodes"] = static_cast<double>(trie.nodeCount());
         state.counters["serialized_mib"] =
             static_cast<double>(trie.serialize().size()) / kBytesPerMiB;
