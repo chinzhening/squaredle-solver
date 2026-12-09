@@ -1,5 +1,6 @@
 CPP_BUILD := cpp/build
 CPP_FILES := $(wildcard cpp/src/*.cpp cpp/src/*.h cpp/bench/*.cpp)
+CLANG_FORMAT := uvx clang-format@23.1.5
 UV :=  uv run --directory python
 
 JOBS := $(shell nproc)
@@ -30,7 +31,7 @@ test: build
 lint: lint-cpp lint-py
 
 lint-cpp:
-	clang-format --dry-run --Werror $(CPP_FILES)
+	$(CLANG_FORMAT) --dry-run --Werror $(CPP_FILES)
 
 lint-py:
 	$(UV) ruff check .
@@ -38,7 +39,7 @@ lint-py:
 	$(UV) mypy .
 
 format:
-	clang-format -i $(CPP_FILES)
+	$(CLANG_FORMAT) -i $(CPP_FILES)
 	$(UV) ruff format .
 
 run: build

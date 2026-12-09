@@ -26,15 +26,7 @@ jobs:
       # pre-commit runs ruff on commit and mypy on pre-push, but neither runs
       # for a push made with --no-verify or a clone without hooks installed.
       - name: Lint
-        working-directory: python
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
+        run: make lint
 
-      - name: Type check
-        working-directory: python
-        run: uv run mypy .
-
-      - name: Run tests
-        working-directory: python
-        run: uv run pytest -v
+      - name: Build and test
+        run: make test
