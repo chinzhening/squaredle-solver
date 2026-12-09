@@ -60,8 +60,7 @@ int parse_size(const std::string& arg) {
 void validate_letters(const std::string& letters) {
     for (const char c : letters) {
         if ((c < 'A' || c > 'Z') && c != '_') {
-            throw std::runtime_error(
-                std::string("Board letters must be A-Z or '_', found: ") + c);
+            throw std::runtime_error(std::string("Board letters must be A-Z or '_', found: ") + c);
         }
     }
 }
@@ -79,7 +78,7 @@ Args argparse(int argc, char* argv[]) {
     return args;
 }
 
-}
+}  // namespace
 
 int main(int argc, char* argv[]) {
     /**

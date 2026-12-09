@@ -1,5 +1,4 @@
-# 3.16 for FetchContent_MakeAvailable (3.14+), with margin to spare.
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
 project(SquaredleSolver)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -14,7 +13,7 @@ option(BUILD_BENCHMARKS "Build the Google Benchmark micro-benchmark target" OFF)
 
 if (BUILD_BENCHMARKS)
     # Must precede include(FetchContent), which seeds this cache entry itself.
-    # Lives outside the build tree because build.ps1 wipes it every run.
+    # Lives outside the build tree so `make clean` keeps the download.
     set(FETCHCONTENT_BASE_DIR "${PROJECT_SOURCE_DIR}/.deps"
         CACHE PATH "Where FetchContent stores downloaded dependencies")
 
@@ -45,13 +44,15 @@ add_library(solver_core STATIC
     src/wordlist.cpp
 )
 
-target_compile_features(solver_core PUBLIC cxx_std_20)
+target_compile_features(solver_core PUBLIC cxx_std_23)
 
 target_include_directories(solver_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
+target_compile_options(solver_core PUBLIC -Wall -Wextra -Wpedantic)
 
-# Absolute, so both executables resolve it regardless of working directory.
+# Read word lists straight from the source tree; override for packaging
+set(SQUAREDLE_DATA_DIR "${PROJECT_SOURCE_DIR}/data" CACHE PATH "Word list folder")
 target_compile_definitions(solver_core PRIVATE
-    DATA_DIR="${CMAKE_BINARY_DIR}/data"
+    DATA_DIR="${SQUAREDLE_DATA_DIR}"
 )
 
 add_executable(main src/main.cpp)
@@ -62,23 +63,10 @@ set_target_properties(main PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
 
-# Copy runtime data files beside executable
-add_custom_command(TARGET main POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${PROJECT_SOURCE_DIR}/data
-        $<TARGET_FILE_DIR:main>/data
-)
-
 if (BUILD_BENCHMARKS)
     add_executable(bench bench/bench_main.cpp)
-    # psapi backs the working-set counter in BM_Footprint.
-    target_link_libraries(bench PRIVATE solver_core benchmark::benchmark
-        $<$<PLATFORM_ID:Windows>:psapi>)
-
+    target_link_libraries(bench PRIVATE solver_core benchmark::benchmark)
     set_target_properties(bench PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     )
-
-    # `bench` reads the same DATA_DIR, which main's POST_BUILD populates.
-    add_dependencies(bench main)
 endif()

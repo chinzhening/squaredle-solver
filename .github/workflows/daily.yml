@@ -31,13 +31,10 @@ jobs:
         uses: actions/cache@v6
         with:
           path: cpp/build
-          key: cpp-${{ runner.os }}-${{ hashFiles('cpp/CMakeLists.txt', 'cpp/src/**', 'cpp/benchmark/**', 'cpp/data/**') }}
+          key: cpp-${{ runner.os }}-${{ hashFiles('Makefile', 'cpp/CMakeLists.txt', 'cpp/src/**', 'cpp/data/**') }}
       - name: Build C++ executable
         if: steps.cache-cpp.outputs.cache-hit != 'true'
-        working-directory: cpp
-        run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --config Release
+        run: make build
 
       # Set up the Python side. working-directory points uv at python/ so it
       # picks up .python-version and pyproject.toml; --no-dev skips the lint

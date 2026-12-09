@@ -3,7 +3,6 @@
 #include <string>
 #include <vector>
 
-
 /**
  * @brief Reads words from the predefined word list files.
  *
