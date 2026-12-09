@@ -23,11 +23,11 @@
  * measurement contains no file I/O beyond what is being measured on purpose.
  */
 
+#include <benchmark/benchmark.h>
+
 #include <cstddef>
 #include <string>
 #include <vector>
-
-#include <benchmark/benchmark.h>
 
 #include "flat_trie.h"
 #include "solver.h"
@@ -37,9 +37,8 @@
 
 #ifdef _WIN32
 // Order matters: windows.h must precede psapi.h.
-#include <windows.h>
-
 #include <psapi.h>
+#include <windows.h>
 #endif
 
 namespace {
@@ -219,7 +218,8 @@ void BM_Footprint(benchmark::State& state) {
         state.counters["rss_delta_mib"] =
             after > before ? static_cast<double>(after - before) / kBytesPerMiB : 0.0;
         state.counters["nodes"] = static_cast<double>(trie.nodeCount());
-        state.counters["serialized_mib"] = static_cast<double>(trie.serialize().size()) / kBytesPerMiB;
+        state.counters["serialized_mib"] =
+            static_cast<double>(trie.serialize().size()) / kBytesPerMiB;
 
         benchmark::DoNotOptimize(Representation<T>::handle(trie));
     }

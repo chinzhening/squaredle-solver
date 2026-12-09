@@ -16,16 +16,14 @@
  * which is also what makes this representation mmap-able in principle.
  */
 class FlatTrie {
-public:
+   public:
     static constexpr std::uint32_t kNull = std::numeric_limits<std::uint32_t>::max();
 
     struct Node {
         bool isEnd = false;
         std::array<std::uint32_t, 26> children;
 
-        Node() {
-            children.fill(kNull);
-        }
+        Node() { children.fill(kNull); }
     };
 
     /**
@@ -71,7 +69,7 @@ public:
      */
     static FlatTrie deserialize(const std::vector<std::uint8_t>& data);
 
-private:
+   private:
     std::vector<Node> nodes_;
 };
 

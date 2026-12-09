@@ -3,17 +3,11 @@
 #include <cstring>
 #include <stdexcept>
 
-Trie::Trie() {
-    root = new TrieNode();
-}
+Trie::Trie() { root = new TrieNode(); }
 
-Trie::~Trie() {
-    delete root;
-}
+Trie::~Trie() { delete root; }
 
-Trie::Trie(Trie&& other) noexcept : root(other.root) {
-    other.root = nullptr;
-}
+Trie::Trie(Trie&& other) noexcept : root(other.root) { other.root = nullptr; }
 
 Trie& Trie::operator=(Trie&& other) noexcept {
     if (this != &other) {
@@ -24,14 +18,12 @@ Trie& Trie::operator=(Trie&& other) noexcept {
     return *this;
 }
 
-const TrieNode* Trie::getRoot() const {
-    return root;
-}
+const TrieNode* Trie::getRoot() const { return root; }
 
 void Trie::insert(const std::string& word) {
     TrieNode* current = root;
     for (char ch : word) {
-        if (ch < 'A' || ch > 'Z') continue; // skip invalid chars if any
+        if (ch < 'A' || ch > 'Z') continue;  // skip invalid chars if any
 
         int idx = ch - 'A';
         if (!current->children[idx]) {
@@ -121,9 +113,7 @@ TrieNode* deserialize_node(const std::uint8_t* data, std::size_t size, std::size
 
 }  // namespace
 
-std::size_t Trie::nodeCount() const {
-    return count_nodes(root);
-}
+std::size_t Trie::nodeCount() const { return count_nodes(root); }
 
 std::vector<std::uint8_t> Trie::serialize() const {
     std::vector<std::uint8_t> out;
@@ -139,9 +129,7 @@ Trie Trie::deserialize(const std::vector<std::uint8_t>& data) {
     return trie;
 }
 
-TrieAutomaton::State TrieAutomaton::root() const {
-    return trie.getRoot();
-}
+TrieAutomaton::State TrieAutomaton::root() const { return trie.getRoot(); }
 
 TrieAutomaton::State TrieAutomaton::transition(TrieAutomaton::State s, char c) const {
     if (!s || c < 'A' || c > 'Z') return nullptr;
@@ -150,10 +138,6 @@ TrieAutomaton::State TrieAutomaton::transition(TrieAutomaton::State s, char c) c
     return s->children[index];
 }
 
-bool TrieAutomaton::valid(TrieAutomaton::State s) const {
-    return s != nullptr;
-}
+bool TrieAutomaton::valid(TrieAutomaton::State s) const { return s != nullptr; }
 
-bool TrieAutomaton::terminal(TrieAutomaton::State s) const {
-    return s && s->isEnd;
-}
+bool TrieAutomaton::terminal(TrieAutomaton::State s) const { return s && s->isEnd; }
