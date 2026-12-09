@@ -13,7 +13,7 @@ option(BUILD_BENCHMARKS "Build the Google Benchmark micro-benchmark target" OFF)
 
 if (BUILD_BENCHMARKS)
     # Must precede include(FetchContent), which seeds this cache entry itself.
-    # Lives outside the build tree because build.ps1 wipes it every run.
+    # Lives outside the build tree so `make clean` keeps the download.
     set(FETCHCONTENT_BASE_DIR "${PROJECT_SOURCE_DIR}/.deps"
         CACHE PATH "Where FetchContent stores downloaded dependencies")
 
