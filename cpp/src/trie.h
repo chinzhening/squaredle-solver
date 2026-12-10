@@ -73,20 +73,6 @@ class Trie {
     void insert(const std::string& word);
 
     /**
-     * @brief Searches for a word in the Trie.
-     * @param word The string to search for.
-     * @return True if the word exists in the Trie; false otherwise.
-     */
-    bool search(const std::string& word) const;
-
-    /**
-     * @brief Checks if there is any word in the Trie that starts with the given prefix.
-     * @param prefix The prefix string to check.
-     * @return True if at least one word starts with the prefix; false otherwise.
-     */
-    bool startsWith(const std::string& prefix) const;
-
-    /**
      * @brief Counts the nodes in the trie, root included.
      *
      * Walks the whole structure, so this is O(nodes) -- a reporting aid for

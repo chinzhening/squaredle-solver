@@ -37,20 +37,6 @@ class FlatTrie {
      */
     void insert(const std::string& word);
 
-    /**
-     * @brief Searches for a word in the trie.
-     * @param word The string to search for.
-     * @return True if the word exists in the trie; false otherwise.
-     */
-    bool search(const std::string& word) const;
-
-    /**
-     * @brief Checks if there is any word in the trie that starts with the given prefix.
-     * @param prefix The prefix string to check.
-     * @return True if at least one word starts with the prefix; false otherwise.
-     */
-    bool startsWith(const std::string& prefix) const;
-
     /** @brief Direct access to the node vector, for the CharAutomaton adapter. */
     const std::vector<Node>& nodes() const { return nodes_; }
 
