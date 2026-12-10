@@ -10,6 +10,9 @@
 
 #include "automaton.h"
 
+inline constexpr int kMaxBoardSize = 10;
+inline constexpr int kMaxCells = kMaxBoardSize * kMaxBoardSize;
+
 /**
  * @brief Diagnostic counters for a single solve.
  *
@@ -99,8 +102,8 @@ std::unordered_set<std::string> solve_impl(const A& automaton, const std::string
         }
     }
 
-    std::function<void(int, int, typename A::State, std::bitset<36>&)> dfs =
-        [&](int x, int y, typename A::State node, std::bitset<36>& visited) {
+    std::function<void(int, int, typename A::State, std::bitset<kMaxCells>&)> dfs =
+        [&](int x, int y, typename A::State node, std::bitset<kMaxCells>& visited) {
             if constexpr (Collect) ++stats->recursions;
 
             // Visited in path
@@ -137,7 +140,7 @@ std::unordered_set<std::string> solve_impl(const A& automaton, const std::string
             if constexpr (Collect) ++stats->backtracks;
         };
 
-    std::bitset<36> visited;
+    std::bitset<kMaxCells> visited;
 
     //  Run backtracking
     for (int i = 0; i < N; ++i) {

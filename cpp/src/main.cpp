@@ -114,8 +114,9 @@ int main(int argc, char* argv[]) {
         // Ordered so the bound is established before it is relied on: the
         // range check keeps the product below in range, and both run before
         // the solver indexes anything.
-        if (boardSize > 6 || boardSize < 3) {
-            throw std::runtime_error("boardSize must be between 3 and 6.");
+        if (boardSize > kMaxBoardSize || boardSize < 3) {
+            throw std::runtime_error("boardSize must be between 3 and " +
+                                     std::to_string(kMaxBoardSize) + ".");
         }
 
         if (letters.size() != boardSize * boardSize) {
