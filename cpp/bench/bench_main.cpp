@@ -42,13 +42,18 @@ struct Board {
     int size;
 };
 
-// From tests/boards/express-3x3-a.in, benchmark-4x4.in and blanked-5x5.in.
-// These are transcribed copies: change a fixture and the benchmark keeps
-// measuring the old board until these constants are updated too.
+// From tests/boards/express-3x3-a.in, benchmark-{4x4,6x6,7x7,10x10}.in and
+// blanked-5x5.in.
 // The 4x4 is the board every historical number in the tracker was taken on.
 constexpr Board k3x3{"3x3", "DROEBPMEL", 3};
 constexpr Board k4x4{"4x4", "QUAIHMTNCEIMSSCR", 4};
 constexpr Board k5x5{"5x5", "SHIRTL_O_KELFTIA_Y_NBZILG", 5};
+constexpr Board k6x6{"6x6", "AGNHREYREICDNKTNOIITSERCPLYABMOOWTFE", 6};
+constexpr Board k7x7{"7x7", "ENEDLBSRFTHALEOSYIWLUADN_OJACATENOHMMLRDLL_EEDOY_", 7};
+constexpr Board k10x10{"10x10",
+                       "XYHWITSIINCELNSECNDSEYGUIROTTETLASPNEITXSBTHCATUTJOILICHLCIOINROTALANCTYAKU"
+                       "YRLTDIULNTERIZEXENOVEQUSA",
+                       10};
 
 // ---------------------------------------------------------------------------
 // Representation traits
@@ -214,6 +219,9 @@ void register_benchmarks() {
     RegisterBenchmark("BM_SolveBoard/3x3", BM_Solve<Trie>, k3x3)->Unit(us);
     RegisterBenchmark("BM_SolveBoard/4x4", BM_Solve<Trie>, k4x4)->Unit(us);
     RegisterBenchmark("BM_SolveBoard/5x5", BM_Solve<Trie>, k5x5)->Unit(us);
+    RegisterBenchmark("BM_SolveBoard/6x6", BM_Solve<Trie>, k6x6)->Unit(us);
+    RegisterBenchmark("BM_SolveBoard/7x7", BM_Solve<Trie>, k7x7)->Unit(us);
+    RegisterBenchmark("BM_SolveBoard/10x10", BM_Solve<Trie>, k10x10)->Unit(us);
     RegisterBenchmark("BM_EndToEnd/4x4", BM_EndToEnd<Trie>, k4x4)->Unit(ms);
     RegisterBenchmark("BM_Footprint/pointer", BM_Footprint<Trie>)->Unit(ms)->Iterations(1);
 
@@ -225,6 +233,9 @@ void register_benchmarks() {
     RegisterBenchmark("BM_SolveFlatBoard/3x3", BM_Solve<FlatTrie>, k3x3)->Unit(us);
     RegisterBenchmark("BM_SolveFlatBoard/4x4", BM_Solve<FlatTrie>, k4x4)->Unit(us);
     RegisterBenchmark("BM_SolveFlatBoard/5x5", BM_Solve<FlatTrie>, k5x5)->Unit(us);
+    RegisterBenchmark("BM_SolveFlatBoard/6x6", BM_Solve<FlatTrie>, k6x6)->Unit(us);
+    RegisterBenchmark("BM_SolveFlatBoard/7x7", BM_Solve<FlatTrie>, k7x7)->Unit(us);
+    RegisterBenchmark("BM_SolveFlatBoard/10x10", BM_Solve<FlatTrie>, k10x10)->Unit(us);
     RegisterBenchmark("BM_EndToEndFlat/4x4", BM_EndToEnd<FlatTrie>, k4x4)->Unit(ms);
     RegisterBenchmark("BM_Footprint/flat", BM_Footprint<FlatTrie>)->Unit(ms)->Iterations(1);
 }

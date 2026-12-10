@@ -119,8 +119,11 @@ struct TrieAutomaton {
 
     TrieAutomaton(const Trie& t) : trie(t) {}
 
-    State root() const;
-    State transition(State s, char c) const;
-    bool valid(State s) const;
-    bool terminal(State s) const;
+    State root() const { return trie.getRoot(); }
+    State transition(State s, char c) const {
+        if (!s || c < 'A' || c > 'Z') return nullptr;
+        return s->children[static_cast<std::size_t>(c - 'A')];
+    }
+    bool valid(State s) const { return s != nullptr; }
+    bool terminal(State s) const { return s && s->isEnd; }
 };
