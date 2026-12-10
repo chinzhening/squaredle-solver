@@ -13,9 +13,9 @@
 #include <string>
 #include <vector>
 
+#include "io.h"
 #include "solver.h"
 #include "trie.h"
-#include "wordlist.h"
 
 namespace {
 

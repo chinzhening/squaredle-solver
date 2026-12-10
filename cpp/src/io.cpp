@@ -1,4 +1,4 @@
-#include "wordlist.h"
+#include "io.h"
 
 #include <array>
 #include <cstdlib>

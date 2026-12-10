@@ -27,11 +27,11 @@
 #include <vector>
 
 #include "flat_trie.h"
+#include "io.h"
 #include "linear_solver.h"
 #include "solver.h"
 #include "sparse_trie.h"
 #include "trie.h"
-#include "wordlist.h"
 
 namespace {
 
