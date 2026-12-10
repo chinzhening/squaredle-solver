@@ -41,6 +41,7 @@ endif()
 add_library(solver_core STATIC
     src/trie.cpp
     src/flat_trie.cpp
+    src/linear_solver.cpp
     src/wordlist.cpp
 )
 
