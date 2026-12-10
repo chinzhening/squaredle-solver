@@ -49,8 +49,8 @@ target_compile_features(solver_core PUBLIC cxx_std_23)
 target_include_directories(solver_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_compile_options(solver_core PUBLIC -Wall -Wextra -Wpedantic)
 
-# Read word lists straight from the source tree; override for packaging
-set(SQUAREDLE_DATA_DIR "${PROJECT_SOURCE_DIR}/data" CACHE PATH "Word list folder")
+# Read word lists straight from the source tree; overriden by env variable SQUAREDLE_DATA_DIR
+set(SQUAREDLE_DATA_DIR "${PROJECT_SOURCE_DIR}/data/wordlists" CACHE PATH "Word list folder")
 target_compile_definitions(solver_core PRIVATE
     DATA_DIR="${SQUAREDLE_DATA_DIR}"
 )

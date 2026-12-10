@@ -1,4 +1,6 @@
 build/
+data/*.txt
+data/wordlists
 .deps/
 
 # Local-only scratch notes

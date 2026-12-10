@@ -22,9 +22,18 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
+      - name: Fetch word lists
+        uses: actions/checkout@v7
+        with:
+          repository: chinzhening/squaredle-wordlists
+          ssh-key: ${{ secrets.WORDLIST_DEPLOY_KEY }}
+          path: cpp/data/wordlists
+          persist-credentials: false
+
       # Build the C++ solver. cpp/build/ is gitignored, so the binary and the
       # word lists copied beside it only survive between runs via this cache.
-      # The key covers cpp/data/ too, since CMake copies it into the build dir.
+      # The key covers cpp/data/ so a word list update rebuilds; the binary
+      # reads the lists from cpp/data/wordlists at run time.
       # ubuntu-latest already ships cmake and g++, so nothing needs installing.
       - name: Cache C++ build
         id: cache-cpp
