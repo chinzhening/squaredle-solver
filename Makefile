@@ -46,6 +46,7 @@ lint-py:
 
 format:
 	$(CLANG_FORMAT) -i $(CPP_FILES)
+	$(UV) ruff check --fix --select I .
 	$(UV) ruff format .
 
 run: build
