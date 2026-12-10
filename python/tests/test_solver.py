@@ -1,5 +1,6 @@
 """Fixture tests for the C++ solver binary."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,19 @@ from squaredle.solver import solve
 
 FIXTURE_DIR = PROJECT_ROOT / "tests" / "boards"
 FIXTURES = sorted(FIXTURE_DIR.glob("*.in"))
+
+WORDLIST_DIR = Path(
+    os.environ.get("SQUAREDLE_WORDLIST_DIR")
+    or PROJECT_ROOT / "cpp" / "data" / "wordlists"
+)
+HAS_WORDLIST = (WORDLIST_DIR / "NWL2023.txt").is_file()
+REQUIRE_WORDLIST = os.environ.get("REQUIRE_WORDLIST") == "1"
+
+
+def test_wordlist_present_when_required() -> None:
+    """Fail, rather than skip, when CI says the word list must be there."""
+    if REQUIRE_WORDLIST:
+        assert HAS_WORDLIST, f"REQUIRE_WORDLIST=1 but no word list in {WORDLIST_DIR}"
 
 
 def _case_id(path: Path) -> str:
@@ -28,6 +42,7 @@ def test_fixtures_discovered() -> None:
     assert len(FIXTURES) == 7
 
 
+@pytest.mark.skipif(not HAS_WORDLIST, reason=f"no word list in {WORDLIST_DIR}")
 @pytest.mark.parametrize("in_path", FIXTURES, ids=_case_id)
 def test_fixture(in_path: Path) -> None:
     """Run the solver on a fixture and assert that the output is expected."""
