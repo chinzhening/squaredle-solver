@@ -76,16 +76,3 @@ FlatTrie FlatTrie::deserialize(const std::vector<std::uint8_t>& data) {
                 static_cast<std::size_t>(count) * sizeof(Node));
     return trie;
 }
-
-FlatTrieAutomaton::State FlatTrieAutomaton::root() const { return 0; }
-
-FlatTrieAutomaton::State FlatTrieAutomaton::transition(State s, char c) const {
-    if (s == FlatTrie::kNull || c < 'A' || c > 'Z') return FlatTrie::kNull;
-    return trie.nodes()[s].children[static_cast<std::size_t>(c - 'A')];
-}
-
-bool FlatTrieAutomaton::valid(State s) const { return s != FlatTrie::kNull; }
-
-bool FlatTrieAutomaton::terminal(State s) const {
-    return s != FlatTrie::kNull && trie.nodes()[s].isEnd;
-}

@@ -128,16 +128,3 @@ Trie Trie::deserialize(const std::vector<std::uint8_t>& data) {
     trie.root = deserialize_node(data.data(), data.size(), pos);
     return trie;
 }
-
-TrieAutomaton::State TrieAutomaton::root() const { return trie.getRoot(); }
-
-TrieAutomaton::State TrieAutomaton::transition(TrieAutomaton::State s, char c) const {
-    if (!s || c < 'A' || c > 'Z') return nullptr;
-
-    const auto index = static_cast<std::size_t>(c - 'A');
-    return s->children[index];
-}
-
-bool TrieAutomaton::valid(TrieAutomaton::State s) const { return s != nullptr; }
-
-bool TrieAutomaton::terminal(TrieAutomaton::State s) const { return s && s->isEnd; }

@@ -82,8 +82,11 @@ struct FlatTrieAutomaton {
 
     FlatTrieAutomaton(const FlatTrie& t) : trie(t) {}
 
-    State root() const;
-    State transition(State s, char c) const;
-    bool valid(State s) const;
-    bool terminal(State s) const;
+    State root() const { return 0; }
+    State transition(State s, char c) const {
+        if (s == FlatTrie::kNull || c < 'A' || c > 'Z') return FlatTrie::kNull;
+        return trie.nodes()[s].children[static_cast<std::size_t>(c - 'A')];
+    }
+    bool valid(State s) const { return s != FlatTrie::kNull; }
+    bool terminal(State s) const { return s != FlatTrie::kNull && trie.nodes()[s].isEnd; }
 };
