@@ -1,4 +1,5 @@
 import logging
+import math
 from typing import Protocol
 
 from bs4 import BeautifulSoup
@@ -94,17 +95,10 @@ def _extract_letters(board: Tag) -> str:
 
 
 def _extract_board_size(count: int) -> int:
-    match count:
-        case 9:
-            return 3
-        case 16:
-            return 4
-        case 25:
-            return 5
-        case 36:
-            return 6
-        case _:
-            raise ValueError(f"Unable to determine board size: {count} letters found.")
+    board_size = math.isqrt(count)
+    if board_size * board_size != count or not 3 <= board_size <= 10:
+        raise ValueError(f"Unable to determine board size: {count} spaces found")
+    return board_size
 
 
 class SquaredleClient(Protocol):
