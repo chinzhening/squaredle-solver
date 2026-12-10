@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 /**
@@ -25,6 +26,25 @@ class SparseTrie {
         // Bits 0-25: children by letter. Bit 31: terminal.
         std::uint32_t mask = 0;
     };
+
+    // ensure Node has no padding and nothing that needs construction beyond a copy.
+    static_assert(sizeof(Node) == 8 && std::is_trivially_copyable_v<Node>);
+
+    /**
+     * @brief Serializes the trie: a node-count header followed by a flat
+     * dump of the node array.
+     */
+    std::vector<std::uint8_t> serialize() const;
+
+    /**
+     * @brief Reconstructs a SparseTrie from a buffer produced by serialize().
+     *
+     * Checks every child index against the node count, so a corrupt buffer
+     * throws here rather than reading out of bounds during a solve.
+     *
+     * @throws std::runtime_error if the buffer is truncated or malformed.
+     */
+    static SparseTrie deserialize(const std::vector<std::uint8_t>& data);
 
     /**
      * @brief Builds the trie from a sorted list of words.

@@ -1,7 +1,10 @@
 #include "sparse_trie.h"
 
 #include <algorithm>
+#include <bit>
+#include <cstring>
 #include <iterator>
+#include <stdexcept>
 
 namespace {
 
@@ -56,4 +59,45 @@ SparseTrie SparseTrie::from_words(const std::vector<std::string>& words) {
     }
 
     return SparseTrie(std::move(out));
+}
+
+std::vector<std::uint8_t> SparseTrie::serialize() const {
+    const auto count = static_cast<std::uint32_t>(nodes_.size());
+    const std::size_t body = static_cast<std::size_t>(count) * sizeof(Node);
+
+    std::vector<std::uint8_t> out(sizeof(count) + body);
+    std::memcpy(out.data(), &count, sizeof(count));
+    std::memcpy(out.data() + sizeof(count), nodes_.data(), body);
+    return out;
+}
+
+SparseTrie SparseTrie::deserialize(const std::vector<std::uint8_t>& data) {
+    if (data.size() < sizeof(std::uint32_t)) {
+        throw std::runtime_error("SparseTrie::deserialize: truncated header");
+    }
+
+    std::uint32_t count;
+    std::memcpy(&count, data.data(), sizeof(count));
+
+    const std::size_t body = static_cast<std::size_t>(count) * sizeof(Node);
+    if (count == 0 || data.size() != sizeof(count) + body) {
+        throw std::runtime_error("SparseTrie::deserialize: size mismatch");
+    }
+
+    std::vector<Node> nodes(count);
+    std::memcpy(nodes.data(), data.data() + sizeof(count), body);
+
+    constexpr std::uint32_t kLetters = (1u << 26) - 1;
+    for (const Node& n : nodes) {
+        if (n.mask & ~(kLetters | kTerminal)) {
+            throw std::runtime_error("SparseTrie::deserialize: invalid mask");
+        }
+        const auto children = static_cast<std::uint32_t>(std::popcount(n.mask & kLetters));
+        if (children != 0 &&
+            (n.first_child == 0 || static_cast<std::uint64_t>(n.first_child) + children > count)) {
+            throw std::runtime_error("SparseTrie::deserialize: child index out of range");
+        }
+    }
+
+    return SparseTrie(std::move(nodes));
 }
