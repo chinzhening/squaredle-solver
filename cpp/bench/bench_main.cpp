@@ -29,6 +29,7 @@
 #include <vector>
 
 #include "flat_trie.h"
+#include "linear_solver.h"
 #include "solver.h"
 #include "trie.h"
 #include "trie_builder.h"
@@ -165,6 +166,21 @@ void BM_Solve(benchmark::State& state, Board board) {
     state.counters["transitions"] = static_cast<double>(stats.transitions);
 }
 
+/** Linear solve only, against words read once outside the timed region. */
+void BM_LinearSolve(benchmark::State& state, Board board) {
+    const std::vector<std::string> words = read_words_from_files();
+    const std::string letters = board.letters;
+
+    for (auto _ : state) {
+        auto found = linear_solve(words, letters, board.size);
+        benchmark::DoNotOptimize(found);
+    }
+
+    // Same counter as BM_Solve, so the trie and linear rows can be checked
+    // against each other.
+    state.counters["words"] = static_cast<double>(linear_solve(words, letters, board.size).size());
+}
+
 /** Load plus solve -- the number that actually matters. */
 template <typename T>
 void BM_EndToEnd(benchmark::State& state, Board board) {
@@ -238,6 +254,14 @@ void register_benchmarks() {
     RegisterBenchmark("BM_SolveFlatBoard/10x10", BM_Solve<FlatTrie>, k10x10)->Unit(us);
     RegisterBenchmark("BM_EndToEndFlat/4x4", BM_EndToEnd<FlatTrie>, k4x4)->Unit(ms);
     RegisterBenchmark("BM_Footprint/flat", BM_Footprint<FlatTrie>)->Unit(ms)->Iterations(1);
+
+    // Linear solver -- no trie, so no load/insert/serialize counterparts.
+    RegisterBenchmark("BM_LinearSolve/3x3", BM_LinearSolve, k3x3)->Unit(us);
+    RegisterBenchmark("BM_LinearSolve/4x4", BM_LinearSolve, k4x4)->Unit(us);
+    RegisterBenchmark("BM_LinearSolve/5x5", BM_LinearSolve, k5x5)->Unit(us);
+    RegisterBenchmark("BM_LinearSolve/6x6", BM_LinearSolve, k6x6)->Unit(us);
+    RegisterBenchmark("BM_LinearSolve/7x7", BM_LinearSolve, k7x7)->Unit(us);
+    RegisterBenchmark("BM_LinearSolve/10x10", BM_LinearSolve, k10x10)->Unit(us);
 }
 
 }  // namespace
