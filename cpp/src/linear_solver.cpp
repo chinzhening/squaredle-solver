@@ -4,7 +4,7 @@
 #include <bitset>
 #include <cstdint>
 
-#include "solver.h"
+#include "board.h"
 
 namespace {
 
