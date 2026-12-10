@@ -8,9 +8,7 @@
 #include <vector>
 
 #include "automaton.h"
-
-inline constexpr int kMaxBoardSize = 10;
-inline constexpr int kMaxCells = kMaxBoardSize * kMaxBoardSize;
+#include "board.h"
 
 /**
  * @brief Diagnostic counters for a single solve.

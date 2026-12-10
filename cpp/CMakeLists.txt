@@ -43,7 +43,7 @@ add_library(solver_core STATIC
     src/flat_trie.cpp
     src/sparse_trie.cpp
     src/linear_solver.cpp
-    src/wordlist.cpp
+    src/io.cpp
 )
 
 target_compile_features(solver_core PUBLIC cxx_std_23)

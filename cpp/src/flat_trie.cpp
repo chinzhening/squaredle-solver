@@ -22,28 +22,12 @@ void FlatTrie::insert(const std::string& word) {
     nodes_[current].isEnd = true;
 }
 
-bool FlatTrie::search(const std::string& word) const {
-    std::uint32_t current = 0;
-    for (char ch : word) {
-        if (ch < 'A' || ch > 'Z') return false;
-
-        const std::uint32_t next = nodes_[current].children[static_cast<std::size_t>(ch - 'A')];
-        if (next == kNull) return false;
-        current = next;
+FlatTrie FlatTrie::from_words(const std::vector<std::string>& words) {
+    FlatTrie trie;
+    for (const auto& word : words) {
+        trie.insert(word);
     }
-    return nodes_[current].isEnd;
-}
-
-bool FlatTrie::startsWith(const std::string& prefix) const {
-    std::uint32_t current = 0;
-    for (char ch : prefix) {
-        if (ch < 'A' || ch > 'Z') return false;
-
-        const std::uint32_t next = nodes_[current].children[static_cast<std::size_t>(ch - 'A')];
-        if (next == kNull) return false;
-        current = next;
-    }
-    return true;
+    return trie;
 }
 
 std::vector<std::uint8_t> FlatTrie::serialize() const {

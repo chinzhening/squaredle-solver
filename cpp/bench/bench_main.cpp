@@ -27,12 +27,11 @@
 #include <vector>
 
 #include "flat_trie.h"
+#include "io.h"
 #include "linear_solver.h"
 #include "solver.h"
 #include "sparse_trie.h"
 #include "trie.h"
-#include "trie_builder.h"
-#include "wordlist.h"
 
 namespace {
 
@@ -100,7 +99,7 @@ constexpr double kBytesPerMiB = 1024.0 * 1024.0;
 template <typename T>
 void BM_Load(benchmark::State& state) {
     for (auto _ : state) {
-        T trie = load_word_trie<T>();
+        T trie = T::from_words(read_words_from_files());
         benchmark::DoNotOptimize(Representation<T>::handle(trie));
     }
 }
@@ -119,7 +118,7 @@ void BM_Insert(benchmark::State& state) {
     const std::vector<std::string> words = read_words_from_files();
 
     for (auto _ : state) {
-        T trie = build_trie<T>(words);
+        T trie = T::from_words(words);
         benchmark::DoNotOptimize(Representation<T>::handle(trie));
     }
 }
@@ -127,7 +126,7 @@ void BM_Insert(benchmark::State& state) {
 /** Serialize only, against a trie built once outside the timed region. */
 template <typename T>
 void BM_Serialize(benchmark::State& state) {
-    const T trie = load_word_trie<T>();
+    const T trie = T::from_words(read_words_from_files());
 
     for (auto _ : state) {
         auto bytes = trie.serialize();
@@ -140,7 +139,7 @@ void BM_Serialize(benchmark::State& state) {
 /** Deserialize only, against a buffer produced once outside the timed region. */
 template <typename T>
 void BM_Deserialize(benchmark::State& state) {
-    const T trie = load_word_trie<T>();
+    const T trie = T::from_words(read_words_from_files());
     const auto bytes = trie.serialize();
 
     for (auto _ : state) {
@@ -153,7 +152,7 @@ void BM_Deserialize(benchmark::State& state) {
 /** Search only, against a trie built once outside the timed region. */
 template <typename T>
 void BM_Solve(benchmark::State& state, Board board) {
-    const T trie = load_word_trie<T>();
+    const T trie = T::from_words(read_words_from_files());
     const AutomatonFor<T> automaton{trie};
     const std::string letters = board.letters;
 
@@ -192,7 +191,7 @@ void BM_EndToEnd(benchmark::State& state, Board board) {
     const std::string letters = board.letters;
 
     for (auto _ : state) {
-        T trie = load_word_trie<T>();
+        T trie = T::from_words(read_words_from_files());
         const AutomatonFor<T> automaton{trie};
         auto words = basic_solve_board(automaton, letters, board.size);
         benchmark::DoNotOptimize(words);
@@ -212,7 +211,7 @@ void BM_Footprint(benchmark::State& state) {
     const std::vector<std::string> words = read_words_from_files();
 
     for (auto _ : state) {
-        T trie = build_trie<T>(words);
+        T trie = T::from_words(words);
 
         state.counters["nodes"] = static_cast<double>(trie.nodeCount());
         state.counters["serialized_mib"] =

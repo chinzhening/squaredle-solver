@@ -1,3 +1,8 @@
+/**
+ * @file io.h
+ * @brief IO utilities for reading word lists.
+ */
+
 #pragma once
 
 #include <string>

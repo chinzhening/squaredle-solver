@@ -34,28 +34,12 @@ void Trie::insert(const std::string& word) {
     current->isEnd = true;
 }
 
-bool Trie::search(const std::string& word) const {
-    TrieNode* current = root;
-    for (char ch : word) {
-        if (ch < 'A' || ch > 'Z') return false;
-
-        int idx = ch - 'A';
-        if (!current->children[idx]) return false;
-        current = current->children[idx];
+Trie Trie::from_words(const std::vector<std::string>& words) {
+    Trie trie;
+    for (const auto& word : words) {
+        trie.insert(word);
     }
-    return current->isEnd;
-}
-
-bool Trie::startsWith(const std::string& prefix) const {
-    TrieNode* current = root;
-    for (char ch : prefix) {
-        if (ch < 'A' || ch > 'Z') return false;
-
-        int idx = ch - 'A';
-        if (!current->children[idx]) return false;
-        current = current->children[idx];
-    }
-    return true;
+    return trie;
 }
 
 namespace {
