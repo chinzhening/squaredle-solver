@@ -2,7 +2,6 @@
 
 #include <bitset>
 #include <cstddef>
-#include <functional>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -63,7 +62,7 @@ std::unordered_set<std::string> basic_solve_board(const A& automaton, const std:
  *
  * @tparam Collect When false, every counter update is discarded at compile
  *         time by `if constexpr`, leaving the inner loop free of the `if (bm)`
- *         branch and two increments the old Benchmark hook compiled in.
+ *         branch and two increments.
  * @tparam A The automaton type to use for word validation.
  */
 template <bool Collect, CharAutomaton A>
@@ -72,9 +71,7 @@ std::unordered_set<std::string> solve_impl(const A& automaton, const std::string
     std::unordered_set<std::string> found;
 
     // `visited` stops any cell being reused, so a path can never be longer
-    // than the board has cells -- a bound that holds whatever the dictionary
-    // contains. std::vector and not `char[letters.size()]`: that would be a
-    // VLA, which ISO C++ forbids (g++ takes it, MSVC does not).
+    // than the board has cells
     std::vector<char> buffer(letters.size());
     int path_len = 0;
 
@@ -85,7 +82,7 @@ std::unordered_set<std::string> solve_impl(const A& automaton, const std::string
         board[i / N][i % N] = letters[i];
     }
 
-    // Precompute neighbors
+    // precompute neighbors
     std::vector<std::vector<std::pair<int, int>>> neighbor_list(N * N);
     for (int x = 0; x < N; ++x) {
         for (int y = 0; y < N; ++y) {
@@ -102,50 +99,50 @@ std::unordered_set<std::string> solve_impl(const A& automaton, const std::string
         }
     }
 
-    std::function<void(int, int, typename A::State, std::bitset<kMaxCells>&)> dfs =
-        [&](int x, int y, typename A::State node, std::bitset<kMaxCells>& visited) {
-            if constexpr (Collect) ++stats->recursions;
+    auto dfs = [&](auto& self, int x, int y, typename A::State node,
+                   std::bitset<kMaxCells>& visited) -> void {
+        if constexpr (Collect) ++stats->recursions;
 
-            // Visited in path
-            if (visited[x * N + y]) {
-                return;
-            }
+        // Visited in path
+        if (visited[x * N + y]) {
+            return;
+        }
 
-            // No valid word extension from current node
-            char c = board[x][y];
-            if constexpr (Collect) ++stats->transitions;
-            typename A::State candidate = automaton.transition(node, c);
+        // No valid word extension from current node
+        char c = board[x][y];
+        if constexpr (Collect) ++stats->transitions;
+        typename A::State candidate = automaton.transition(node, c);
 
-            if (!automaton.valid(candidate)) {
-                return;
-            }
+        if (!automaton.valid(candidate)) {
+            return;
+        }
 
-            visited[x * N + y] = true;
+        visited[x * N + y] = true;
 
-            buffer[path_len++] = c;
-            node = candidate;
+        buffer[path_len++] = c;
+        node = candidate;
 
-            // Add valid word to result
-            if (automaton.terminal(candidate) && path_len >= 4) {
-                found.insert(std::string(buffer.data(), path_len));
-            }
+        // Add valid word to result
+        if (automaton.terminal(candidate) && path_len >= 4) {
+            found.insert(std::string(buffer.data(), path_len));
+        }
 
-            // Search neighbors
-            for (const auto& [nx, ny] : neighbor_list[x * N + y]) {
-                dfs(nx, ny, node, visited);
-            }
+        // Search neighbors
+        for (const auto& [nx, ny] : neighbor_list[x * N + y]) {
+            self(self, nx, ny, node, visited);
+        }
 
-            --path_len;
-            visited[x * N + y] = false;
-            if constexpr (Collect) ++stats->backtracks;
-        };
+        --path_len;
+        visited[x * N + y] = false;
+        if constexpr (Collect) ++stats->backtracks;
+    };
 
     std::bitset<kMaxCells> visited;
 
     //  Run backtracking
     for (int i = 0; i < N; ++i) {
         for (int j = 0; j < N; ++j) {
-            dfs(i, j, automaton.root(), visited);
+            dfs(dfs, i, j, automaton.root(), visited);
         }
     }
 
