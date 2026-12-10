@@ -8,10 +8,8 @@
  * one that runs in production.
  *
  * Every benchmark body is a template over the trie representation, so the
- * pointer trie and the flat-array trie are measured by literally the same
- * code. That is the point: it keeps the comparison about the data structures
- * rather than about incidental differences between hand-written benchmark
- * bodies.
+ * pointer, flat-array trie, and sparse trie are measured by the same
+ * code.
  *
  * Benchmark *names* are registered explicitly rather than via
  * BENCHMARK_TEMPLATE, which would mangle them to `BM_SolveBoard<Trie>/4x4`.
@@ -31,6 +29,7 @@
 #include "flat_trie.h"
 #include "linear_solver.h"
 #include "solver.h"
+#include "sparse_trie.h"
 #include "trie.h"
 #include "trie_builder.h"
 #include "wordlist.h"
@@ -80,6 +79,12 @@ template <>
 struct Representation<FlatTrie> {
     using Automaton = FlatTrieAutomaton;
     static const void* handle(const FlatTrie& t) { return t.nodes().data(); }
+};
+
+template <>
+struct Representation<SparseTrie> {
+    using Automaton = SparseTrieAutomaton;
+    static const void* handle(const SparseTrie& t) { return t.nodes().data(); }
 };
 
 template <typename T>
@@ -254,6 +259,20 @@ void register_benchmarks() {
     RegisterBenchmark("BM_SolveFlatBoard/10x10", BM_Solve<FlatTrie>, k10x10)->Unit(us);
     RegisterBenchmark("BM_EndToEndFlat/4x4", BM_EndToEnd<FlatTrie>, k4x4)->Unit(ms);
     RegisterBenchmark("BM_Footprint/flat", BM_Footprint<FlatTrie>)->Unit(ms)->Iterations(1);
+
+    // Sparse (bitmap) trie -- bulk built, so Insert measures sort + build.
+    RegisterBenchmark("BM_LoadSparseWordTrie", BM_Load<SparseTrie>)->Unit(ms);
+    RegisterBenchmark("BM_InsertWordsIntoSparseTrie", BM_Insert<SparseTrie>)->Unit(ms);
+    RegisterBenchmark("BM_SerializeSparseTrie", BM_Serialize<SparseTrie>)->Unit(ms);
+    RegisterBenchmark("BM_DeserializeSparseTrie", BM_Deserialize<SparseTrie>)->Unit(ms);
+    RegisterBenchmark("BM_SolveSparseBoard/3x3", BM_Solve<SparseTrie>, k3x3)->Unit(us);
+    RegisterBenchmark("BM_SolveSparseBoard/4x4", BM_Solve<SparseTrie>, k4x4)->Unit(us);
+    RegisterBenchmark("BM_SolveSparseBoard/5x5", BM_Solve<SparseTrie>, k5x5)->Unit(us);
+    RegisterBenchmark("BM_SolveSparseBoard/6x6", BM_Solve<SparseTrie>, k6x6)->Unit(us);
+    RegisterBenchmark("BM_SolveSparseBoard/7x7", BM_Solve<SparseTrie>, k7x7)->Unit(us);
+    RegisterBenchmark("BM_SolveSparseBoard/10x10", BM_Solve<SparseTrie>, k10x10)->Unit(us);
+    RegisterBenchmark("BM_EndToEndSparse/4x4", BM_EndToEnd<SparseTrie>, k4x4)->Unit(ms);
+    RegisterBenchmark("BM_Footprint/sparse", BM_Footprint<SparseTrie>)->Unit(ms)->Iterations(1);
 
     // Linear solver -- no trie, so no load/insert/serialize counterparts.
     RegisterBenchmark("BM_LinearSolve/3x3", BM_LinearSolve, k3x3)->Unit(us);
