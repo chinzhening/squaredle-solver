@@ -43,6 +43,9 @@ class FlatTrie {
     /** @brief Counts the nodes in the trie, root included. */
     std::size_t nodeCount() const { return nodes_.size(); }
 
+    /** @brief Builds a flat trie by inserting every word in order. */
+    static FlatTrie from_words(const std::vector<std::string>& words);
+
     /**
      * @brief Serializes the trie: a node-count header followed by a flat
      * dump of the node vector.

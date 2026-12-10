@@ -22,6 +22,14 @@ void FlatTrie::insert(const std::string& word) {
     nodes_[current].isEnd = true;
 }
 
+FlatTrie FlatTrie::from_words(const std::vector<std::string>& words) {
+    FlatTrie trie;
+    for (const auto& word : words) {
+        trie.insert(word);
+    }
+    return trie;
+}
+
 std::vector<std::uint8_t> FlatTrie::serialize() const {
     const auto count = static_cast<std::uint32_t>(nodes_.size());
 

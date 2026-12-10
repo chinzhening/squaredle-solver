@@ -34,6 +34,14 @@ void Trie::insert(const std::string& word) {
     current->isEnd = true;
 }
 
+Trie Trie::from_words(const std::vector<std::string>& words) {
+    Trie trie;
+    for (const auto& word : words) {
+        trie.insert(word);
+    }
+    return trie;
+}
+
 namespace {
 
 std::size_t count_nodes(const TrieNode* node) {

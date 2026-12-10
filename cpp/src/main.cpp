@@ -15,7 +15,7 @@
 
 #include "solver.h"
 #include "trie.h"
-#include "trie_builder.h"
+#include "wordlist.h"
 
 namespace {
 
@@ -125,7 +125,7 @@ int main(int argc, char* argv[]) {
 
         validate_letters(letters);
 
-        Trie wordTrie = load_word_trie<Trie>();
+        const Trie wordTrie = Trie::from_words(read_words_from_files());
         TrieAutomaton automaton{wordTrie};
 
         std::unordered_set<std::string> words;

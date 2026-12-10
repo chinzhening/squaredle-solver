@@ -54,7 +54,7 @@ class Trie {
     // The root is owned, so the implicit copy would shallow-copy the pointer
     // and double-free. Copying a 436k-node trie is never what a caller wants
     // anyway; move instead. Declaring these also makes the by-value returns
-    // in utils.cpp and the benchmarks correct without relying on NRVO firing.
+    // in from_words and the benchmarks correct without relying on NRVO firing.
     Trie(const Trie&) = delete;
     Trie& operator=(const Trie&) = delete;
     Trie(Trie&& other) noexcept;
@@ -71,6 +71,9 @@ class Trie {
      * @param word The string to insert.
      */
     void insert(const std::string& word);
+
+    /** @brief Builds a trie by inserting every word in order. */
+    static Trie from_words(const std::vector<std::string>& words);
 
     /**
      * @brief Counts the nodes in the trie, root included.
