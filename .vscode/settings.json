@@ -1,5 +1,6 @@
 {
     "cmake.sourceDirectory": "${workspaceFolder}/cpp",
     "cmake.buildDirectory": "${workspaceFolder}/cpp/build",
+    "cmake.generator": "Unix Makefiles",
     "C_Cpp.intelliSenseEngine": "disabled"
 }
