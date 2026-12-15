@@ -26,5 +26,3 @@ updates:
         dependency-type: development
       python-runtime:
         dependency-type: production
-      python-other:
-        patterns: ["*"]
