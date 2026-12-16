@@ -60,6 +60,12 @@ target_compile_definitions(solver_core PRIVATE
 add_executable(main src/main.cpp)
 target_link_libraries(main PRIVATE solver_core)
 
+add_executable(build_trie src/build_trie.cpp)
+target_link_libraries(build_trie PRIVATE solver_core)
+set_target_properties(build_trie PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+)
+
 set_target_properties(main PROPERTIES
     OUTPUT_NAME "main"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
