@@ -21,6 +21,8 @@
  *   deserialize/<solver>             bytes -> trie
  *   solve/<solver>/<board>           search only (linear: its whole scan)
  *   build_and_solve/<solver>/<board> read lists + build + solve (linear: lists + scan)
+ *   load_artifact/sparse             read the artifact file, check it, deserialize
+ *   load_and_solve/sparse/<board>    load_artifact + solve: a production run
  *   footprint/<solver>               counters only; the time is meaningless
  *
  * "End-to-end" is reserved for the perf repo's CLI measurements.
@@ -39,6 +41,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -155,6 +158,25 @@ template <typename T>
 const T& shared_trie() {
     static const T trie = T::from_words(shared_words());
     return trie;
+}
+
+struct TempArtifact {
+    std::filesystem::path path;
+
+    TempArtifact() : path(std::filesystem::temp_directory_path() / "squaredle-bench.trie") {
+        save_trie(path, shared_trie<SparseTrie>(), wordlist_hash(shared_words()));
+    }
+    ~TempArtifact() {
+        std::error_code ec;
+        std::filesystem::remove(path, ec);
+    }
+    TempArtifact(const TempArtifact&) = delete;
+    TempArtifact& operator=(const TempArtifact&) = delete;
+};
+
+const std::filesystem::path& shared_artifact() {
+    static const TempArtifact artifact;
+    return artifact.path;
 }
 
 // ---------------------------------------------------------------------------
@@ -279,6 +301,37 @@ void BM_LinearBuildAndSolve(benchmark::State& state, Board board) {
 }
 
 /**
+ * @brief Production's load path: read the artifact file, check it, deserialize.
+ *
+ * The file is in the page cache after the first iteration, so this is the
+ * warm-cache cost. A cold read from disk belongs to the perf repo's CLI
+ * measurements, which start a fresh process.
+ */
+void BM_LoadArtifact(benchmark::State& state) {
+    const auto& path = shared_artifact();
+
+    for (auto _ : state) {
+        SparseTrie trie = load_trie(path);
+        benchmark::DoNotOptimize(Representation<SparseTrie>::handle(trie));
+    }
+    state.counters["bytes"] = static_cast<double>(std::filesystem::file_size(path));
+}
+
+/** What a production run does: load the artifact, then solve. */
+void BM_LoadAndSolve(benchmark::State& state, Board board) {
+    const auto& path = shared_artifact();
+    const std::string letters = board.letters;
+
+    for (auto _ : state) {
+        const SparseTrie trie = load_trie(path);
+        const SparseTrieAutomaton automaton{trie};
+        auto words = basic_solve_board(automaton, letters, board.size);
+        benchmark::DoNotOptimize(words);
+    }
+    set_board_counters(state, board);
+}
+
+/**
  * @brief Structural size of one built trie: node count and serialized size.
  *
  * Only the counters matter. The loop is empty, so the reported time is
@@ -337,6 +390,13 @@ void register_benchmarks(const std::vector<Board>& boards) {
     register_trie<Trie>(boards, subset);
     register_trie<FlatTrie>(boards, subset);
     register_trie<SparseTrie>(boards, subset);
+
+    // The artifact is a sparse-trie format, so these exist for sparse only.
+    RegisterBenchmark("load_artifact/sparse", BM_LoadArtifact)->Unit(benchmark::kMicrosecond);
+    for (const Board& b : subset) {
+        RegisterBenchmark("load_and_solve/sparse/" + b.name, BM_LoadAndSolve, b)
+            ->Unit(benchmark::kMicrosecond);
+    }
 
     // Linear solver: no trie, so no build, serialize or footprint series.
     for (const Board& b : boards) {
