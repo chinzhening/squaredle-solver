@@ -19,6 +19,7 @@ class SparseTrie {
    public:
     static constexpr std::uint32_t kNull = std::numeric_limits<std::uint32_t>::max();
     static constexpr std::uint32_t kTerminal = 1u << 31;
+    static constexpr std::uint16_t kFormatVersion = 1;
 
     struct Node {
         // Index of the first child; unused if mask has none.
