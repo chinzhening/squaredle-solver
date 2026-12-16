@@ -115,8 +115,7 @@ cpp/build/main QUAIHMTNCEIMSSCR 4 --stats
 │   ├── CMakeLists.txt
 │   ├── bench
 │   │   ├── bench_main.cpp
-│   │   ├── RESULTS.md
-│   │   └── results
+│   │   └── README.md
 │   ├── data
 │   └── src
 ├── python
