@@ -25,6 +25,13 @@
  *   load_and_solve/sparse/<board>    load_artifact + solve: a production run
  *   footprint/<solver>               counters only; the time is meaningless
  *
+ * Every result carries `harness_version` and `wordlist_hash` in its context,
+ * and every board benchmark carries `board=<hash>` as its label. Each result
+ * row also records its own `time_unit`, which differs by benchmark (each unit
+ * is chosen for readable console output). Consumers convert by that field and
+ * never assume a unit. --benchmark_time_unit only sets the default for
+ * benchmarks that register none, so it does not unify them.
+ *
  * "End-to-end" is reserved for the perf repo's CLI measurements.
  */
 
@@ -33,6 +40,8 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -59,6 +68,7 @@ namespace {
 struct Board {
     std::string name;
     std::string letters;
+    std::string hash;
     int size = 0;
 };
 
@@ -69,6 +79,22 @@ struct Board {
 std::filesystem::path board_dir() {
     if (const char* env = std::getenv("SQUAREDLE_BOARD_DIR"); env && *env) return env;
     return BOARD_DIR;
+}
+
+std::string hex64(std::uint64_t value) {
+    char out[17];
+    std::snprintf(out, sizeof out, "%016llx", static_cast<unsigned long long>(value));
+    return out;
+}
+
+// FNV-1a over the letters. Size follows from their count, so it is not mixed in.
+std::string board_hash(const std::string& letters) {
+    std::uint64_t h = 14695981039346656037ull;
+    for (const char c : letters) {
+        h ^= static_cast<unsigned char>(c);
+        h *= 1099511628211ull;
+    }
+    return hex64(h);
 }
 
 /** Every *.in fixture, sorted by name so the registration order is stable. */
@@ -93,6 +119,7 @@ std::vector<Board> load_boards() {
             throw std::runtime_error("Malformed board fixture: " + path.string());
         }
         board.name = path.stem().string();
+        board.hash = board_hash(board.letters);
         boards.push_back(std::move(board));
     }
     if (boards.empty()) {
@@ -147,6 +174,7 @@ template <typename T>
 using AutomatonFor = typename Representation<T>::Automaton;
 
 constexpr double kBytesPerMiB = 1024.0 * 1024.0;
+constexpr int kHarnessVersion = 1;
 
 // Shared so each benchmark times its own work and not another trie build.
 const std::vector<std::string>& shared_words() {
@@ -183,12 +211,13 @@ const std::filesystem::path& shared_artifact() {
 // Benchmarks
 // ---------------------------------------------------------------------------
 
-/** Board shape as counters, so results can be grouped without parsing names. */
-void set_board_counters(benchmark::State& state, const Board& board) {
+/** Board shape as counters, and the board's hash as the label. */
+void describe_board(benchmark::State& state, const Board& board) {
     const auto blanks = std::count(board.letters.begin(), board.letters.end(), '_');
     state.counters["size"] = static_cast<double>(board.size);
     state.counters["blanks"] = static_cast<double>(blanks);
     state.counters["cells"] = static_cast<double>(board.letters.size() - blanks);
+    state.SetLabel("board=" + board.hash);
 }
 
 /** Read the word lists from disk: file I/O and line parsing, no trie. */
@@ -255,7 +284,7 @@ void BM_Solve(benchmark::State& state, Board board) {
     const auto words = basic_solve_board(automaton, letters, board.size, stats);
     state.counters["words"] = static_cast<double>(words.size());
     state.counters["transitions"] = static_cast<double>(stats.transitions);
-    set_board_counters(state, board);
+    describe_board(state, board);
 }
 
 /** Linear solve only, against words read once outside the timed region. */
@@ -271,7 +300,7 @@ void BM_LinearSolve(benchmark::State& state, Board board) {
     // Same counter as BM_Solve, so the trie and linear rows can be checked
     // against each other.
     state.counters["words"] = static_cast<double>(linear_solve(words, letters, board.size).size());
-    set_board_counters(state, board);
+    describe_board(state, board);
 }
 
 /** Read the lists, build the trie, solve: everything a run without an artifact does. */
@@ -285,7 +314,7 @@ void BM_BuildAndSolve(benchmark::State& state, Board board) {
         auto words = basic_solve_board(automaton, letters, board.size);
         benchmark::DoNotOptimize(words);
     }
-    set_board_counters(state, board);
+    describe_board(state, board);
 }
 
 /** Read the lists, scan them. The linear counterpart of BM_BuildAndSolve. */
@@ -297,7 +326,7 @@ void BM_LinearBuildAndSolve(benchmark::State& state, Board board) {
         auto found = linear_solve(words, letters, board.size);
         benchmark::DoNotOptimize(found);
     }
-    set_board_counters(state, board);
+    describe_board(state, board);
 }
 
 /**
@@ -328,7 +357,7 @@ void BM_LoadAndSolve(benchmark::State& state, Board board) {
         auto words = basic_solve_board(automaton, letters, board.size);
         benchmark::DoNotOptimize(words);
     }
-    set_board_counters(state, board);
+    describe_board(state, board);
 }
 
 /**
@@ -428,6 +457,8 @@ int main(int argc, char** argv) {
     if (benchmark::ReportUnrecognizedArguments(argc, argv)) {
         return 1;
     }
+    benchmark::AddCustomContext("harness_version", std::to_string(kHarnessVersion));
+    benchmark::AddCustomContext("wordlist_hash", hex64(wordlist_hash(shared_words())));
     benchmark::RunSpecifiedBenchmarks();
     benchmark::Shutdown();
     return 0;
