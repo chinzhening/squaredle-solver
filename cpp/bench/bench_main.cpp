@@ -15,13 +15,16 @@
 #include <benchmark/benchmark.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "board.h"
@@ -65,8 +68,10 @@ std::vector<Board> load_boards() {
         double rating = 0;
         Board board;
         const bool ok = static_cast<bool>(in >> rating >> board.letters >> board.size);
-        if (!ok || board.size < 3 || board.size > kMaxBoardSize ||
-            board.letters.size() != static_cast<std::size_t>(board.size) * board.size) {
+        const auto cells = static_cast<std::size_t>(board.size) * board.size;
+        const auto valid_letter = [](char c) { return (c >= 'A' && c <= 'Z') || c == '_'; };
+        if (!ok || board.size < 3 || board.size > kMaxBoardSize || board.letters.size() != cells ||
+            !std::all_of(board.letters.begin(), board.letters.end(), valid_letter)) {
             throw std::runtime_error("Malformed board fixture: " + path.string());
         }
         board.name = path.stem().string();
@@ -230,12 +235,10 @@ void BM_EndToEnd(benchmark::State& state, Board board) {
 }
 
 /**
- * @brief Structural cost of one built trie: working-set delta, node count,
- * serialized size.
+ * @brief Structural size of one built trie: node count and serialized size.
  *
- * Registered with a single iteration -- the reported time is meaningless
- * here, only the counters matter. Measuring across more iterations would
- * report the delta of an already-warm allocator rather than of the trie.
+ * Registered with a single iteration: the reported time is meaningless here,
+ * only the counters matter.
  */
 template <typename T>
 void BM_Footprint(benchmark::State& state) {
