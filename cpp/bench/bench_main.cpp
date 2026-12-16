@@ -127,6 +127,18 @@ using AutomatonFor = typename Representation<T>::Automaton;
 
 constexpr double kBytesPerMiB = 1024.0 * 1024.0;
 
+// Shared so each benchmark times its own work and not another trie build.
+const std::vector<std::string>& shared_words() {
+    static const std::vector<std::string> words = read_words_from_files();
+    return words;
+}
+
+template <typename T>
+const T& shared_trie() {
+    static const T trie = T::from_words(shared_words());
+    return trie;
+}
+
 // ---------------------------------------------------------------------------
 // Benchmarks
 // ---------------------------------------------------------------------------
@@ -151,7 +163,7 @@ void BM_ReadWordLists(benchmark::State& state) {
 /** Load split: just insertion, against words read once outside the timed region. */
 template <typename T>
 void BM_Insert(benchmark::State& state) {
-    const std::vector<std::string> words = read_words_from_files();
+    const auto& words = shared_words();
 
     for (auto _ : state) {
         T trie = T::from_words(words);
@@ -162,7 +174,7 @@ void BM_Insert(benchmark::State& state) {
 /** Serialize only, against a trie built once outside the timed region. */
 template <typename T>
 void BM_Serialize(benchmark::State& state) {
-    const T trie = T::from_words(read_words_from_files());
+    const T& trie = shared_trie<T>();
 
     for (auto _ : state) {
         auto bytes = trie.serialize();
@@ -175,7 +187,7 @@ void BM_Serialize(benchmark::State& state) {
 /** Deserialize only, against a buffer produced once outside the timed region. */
 template <typename T>
 void BM_Deserialize(benchmark::State& state) {
-    const T trie = T::from_words(read_words_from_files());
+    const T& trie = shared_trie<T>();
     const auto bytes = trie.serialize();
 
     for (auto _ : state) {
@@ -188,7 +200,7 @@ void BM_Deserialize(benchmark::State& state) {
 /** Search only, against a trie built once outside the timed region. */
 template <typename T>
 void BM_Solve(benchmark::State& state, Board board) {
-    const T trie = T::from_words(read_words_from_files());
+    const T& trie = shared_trie<T>();
     const AutomatonFor<T> automaton{trie};
     const std::string letters = board.letters;
 
@@ -208,7 +220,7 @@ void BM_Solve(benchmark::State& state, Board board) {
 
 /** Linear solve only, against words read once outside the timed region. */
 void BM_LinearSolve(benchmark::State& state, Board board) {
-    const std::vector<std::string> words = read_words_from_files();
+    const auto& words = shared_words();
     const std::string letters = board.letters;
 
     for (auto _ : state) {
@@ -242,7 +254,7 @@ void BM_EndToEnd(benchmark::State& state, Board board) {
  */
 template <typename T>
 void BM_Footprint(benchmark::State& state) {
-    const std::vector<std::string> words = read_words_from_files();
+    const auto& words = shared_words();
 
     for (auto _ : state) {
         T trie = T::from_words(words);
@@ -312,6 +324,10 @@ void register_benchmarks(const std::vector<Board>& boards) {
 int main(int argc, char** argv) {
     try {
         register_benchmarks(load_boards());
+
+        shared_trie<Trie>();
+        shared_trie<FlatTrie>();
+        shared_trie<SparseTrie>();
     } catch (const std::exception& e) {
         std::cerr << "bench: " << e.what() << "\n";
         return 1;
