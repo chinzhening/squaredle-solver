@@ -3,13 +3,16 @@ CPP_FILES := $(wildcard cpp/src/*.cpp cpp/src/*.h cpp/bench/*.cpp)
 CLANG_FORMAT := uvx clang-format@23.1.5
 UV :=  uv run --directory python
 
+WORDLIST_DIR := $(or $(SQUAREDLE_WORDLIST_DIR),cpp/data/wordlists)
+TRIE := $(CPP_BUILD)/words.trie
+
 JOBS := $(shell nproc)
 
 .PHONY: help setup build bench test lint lint-cpp lint-py format run clean
 
 help:
 	@echo "setup   install Python deps, Chromium and git hooks"  
-	@echo "build   compile the C++ solver"
+	@echo "build   compile the C++ solver and build the trie artifact"
 	@echo "bench   compile and benchmark the C++ solvers"
 	@echo "test    build, then test the solver through pytest"
 	@echo "lint    check C++ and Python"
@@ -25,6 +28,12 @@ setup:
 build:
 	cmake -S cpp -B $(CPP_BUILD) -DCMAKE_BUILD_TYPE=Release
 	cmake --build $(CPP_BUILD) --target main build_trie --parallel $(JOBS)
+	$(MAKE) $(TRIE)
+
+# Rebuilt when a word list or build_trie changes.
+$(TRIE): $(CPP_BUILD)/build_trie $(wildcard $(WORDLIST_DIR)/*.txt)
+	@test -f $(WORDLIST_DIR)/NWL2023.txt || { echo "no word lists in $(WORDLIST_DIR); not building $(TRIE)"; exit 0; }
+	SQUAREDLE_WORDLIST_DIR=$(WORDLIST_DIR) $(CPP_BUILD)/build_trie $@
 
 bench:
 	cmake -S cpp -B $(CPP_BUILD) -DCMAKE_BUILD_TYPE=Release -DBUILD_BENCHMARKS=ON
