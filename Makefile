@@ -59,7 +59,7 @@ format:
 	$(UV) ruff format .
 
 run: build
-	ENABLE_MONGO_WRITER=false $(UV) python -m squaredle
+	$(UV) python -m squaredle
 
 clean:
 	rm -rf $(CPP_BUILD)
