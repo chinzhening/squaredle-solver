@@ -24,7 +24,7 @@ setup:
 
 build:
 	cmake -S cpp -B $(CPP_BUILD) -DCMAKE_BUILD_TYPE=Release
-	cmake --build $(CPP_BUILD) --target main --parallel $(JOBS)
+	cmake --build $(CPP_BUILD) --target main build_trie --parallel $(JOBS)
 
 bench:
 	cmake -S cpp -B $(CPP_BUILD) -DCMAKE_BUILD_TYPE=Release -DBUILD_BENCHMARKS=ON
