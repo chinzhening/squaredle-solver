@@ -39,7 +39,7 @@ def test_fixtures_discovered() -> None:
     If the glob matches nothing, pytest collects zero cases and reports green --
     the same class of bug as test.ps1's unconditional exit 0.
     """
-    assert len(FIXTURES) == 10
+    assert len(FIXTURES) == 15
 
 
 @pytest.mark.skipif(not HAS_WORDLIST, reason=f"no word list in {WORDLIST_DIR}")
