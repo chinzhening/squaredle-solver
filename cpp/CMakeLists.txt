@@ -79,6 +79,8 @@ set_target_properties(main PROPERTIES
 
 if (BUILD_BENCHMARKS)
     add_executable(bench bench/bench_main.cpp)
+    set(SQUAREDLE_BOARD_DIR "${PROJECT_SOURCE_DIR}/../tests/boards" CACHE PATH "Board fixture folder")
+    target_compile_definitions(bench PRIVATE BOARD_DIR="${SQUAREDLE_BOARD_DIR}")
     target_link_libraries(bench PRIVATE solver_core benchmark::benchmark)
     set_target_properties(bench PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"

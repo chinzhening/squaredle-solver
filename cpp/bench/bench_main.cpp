@@ -2,30 +2,29 @@
  * @file bench_main.cpp
  * @brief Google Benchmark harness for the solver.
  *
- * Links the same solver sources the shipped binary does, with no diagnostic
- * counters compiled in -- `basic_solve_board` is called through the overload
- * that takes no SolveStats, so the DFS inner loop here is byte-for-byte the
- * one that runs in production.
+ * Links the same solver sources as the shipped binary and calls
+ * `basic_solve_board` through the overload without SolveStats, so the timed
+ * DFS is the one that runs in production. Each benchmark body is a template
+ * over the trie type, so every trie is measured by the same code.
  *
- * Every benchmark body is a template over the trie representation, so the
- * pointer, flat-array trie, and sparse trie are measured by the same
- * code.
- *
- * Benchmark *names* are registered explicitly rather than via
- * BENCHMARK_TEMPLATE, which would mangle them to `BM_SolveBoard<Trie>/4x4`.
- * The pointer-trie names are load-bearing: bench/RESULTS.md tracks WS0
- * baselines under the historical names, and renaming them would silently
- * break comparability with every committed JSON run.
- *
- * Boards are transcribed from tests/boards rather than read at run time, so the
- * measurement contains no file I/O beyond what is being measured on purpose.
+ * Boards are read from the *.in fixtures in tests/boards before anything is
+ * timed (SQUAREDLE_BOARD_DIR overrides the folder). A board is named by its
+ * file name, so renaming a fixture renames its series.
  */
 
 #include <benchmark/benchmark.h>
 
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "board.h"
 #include "flat_trie.h"
 #include "io.h"
 #include "linear_solver.h"
@@ -35,24 +34,56 @@
 
 namespace {
 
+// A fixture's `<rating> <letters> <size>`, named by its file name without the extension.
 struct Board {
-    const char* name;
-    const char* letters;
-    int size;
+    std::string name;
+    std::string letters;
+    int size = 0;
 };
 
-// From tests/boards/express-3x3-a.in, benchmark-{4x4,6x6,7x7,10x10}.in and
-// blanked-5x5.in.
-// The 4x4 is the board every historical number in the tracker was taken on.
-constexpr Board k3x3{"3x3", "DROEBPMEL", 3};
-constexpr Board k4x4{"4x4", "QUAIHMTNCEIMSSCR", 4};
-constexpr Board k5x5{"5x5", "SHIRTL_O_KELFTIA_Y_NBZILG", 5};
-constexpr Board k6x6{"6x6", "AGNHREYREICDNKTNOIITSERCPLYABMOOWTFE", 6};
-constexpr Board k7x7{"7x7", "ENEDLBSRFTHALEOSYIWLUADN_OJACATENOHMMLRDLL_EEDOY_", 7};
-constexpr Board k10x10{"10x10",
-                       "XYHWITSIINCELNSECNDSEYGUIROTTETLASPNEITXSBTHCATUTJOILICHLCIOINROTALANCTYAKU"
-                       "YRLTDIULNTERIZEXENOVEQUSA",
-                       10};
+#ifndef BOARD_DIR
+#define BOARD_DIR "tests/boards"
+#endif
+
+std::filesystem::path board_dir() {
+    if (const char* env = std::getenv("SQUAREDLE_BOARD_DIR"); env && *env) return env;
+    return BOARD_DIR;
+}
+
+/** Every *.in fixture, sorted by name so the registration order is stable. */
+std::vector<Board> load_boards() {
+    const auto dir = board_dir();
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+        if (entry.path().extension() == ".in") files.push_back(entry.path());
+    }
+    std::sort(files.begin(), files.end());
+
+    std::vector<Board> boards;
+    for (const auto& path : files) {
+        std::ifstream in(path);
+        double rating = 0;
+        Board board;
+        const bool ok = static_cast<bool>(in >> rating >> board.letters >> board.size);
+        if (!ok || board.size < 3 || board.size > kMaxBoardSize ||
+            board.letters.size() != static_cast<std::size_t>(board.size) * board.size) {
+            throw std::runtime_error("Malformed board fixture: " + path.string());
+        }
+        board.name = path.stem().string();
+        boards.push_back(std::move(board));
+    }
+    if (boards.empty()) {
+        throw std::runtime_error("No board fixtures (*.in) in " + dir.string());
+    }
+    return boards;
+}
+
+const Board& find_board(const std::vector<Board>& boards, std::string_view name) {
+    for (const Board& b : boards) {
+        if (b.name == name) return b;
+    }
+    throw std::runtime_error("Board fixture not found: " + std::string(name));
+}
 
 // ---------------------------------------------------------------------------
 // Representation traits
@@ -221,42 +252,40 @@ void BM_Footprint(benchmark::State& state) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Registration
-// ---------------------------------------------------------------------------
+template <typename T>
+void register_solves(const std::string& prefix, const std::vector<Board>& boards) {
+    for (const Board& b : boards) {
+        benchmark::RegisterBenchmark(prefix + b.name, BM_Solve<T>, b)
+            ->Unit(benchmark::kMicrosecond);
+    }
+}
 
-void register_benchmarks() {
+void register_benchmarks(const std::vector<Board>& boards) {
     using benchmark::RegisterBenchmark;
     const auto ms = benchmark::kMillisecond;
     const auto us = benchmark::kMicrosecond;
 
-    // Pointer trie -- names frozen to match bench/RESULTS.md history.
+    // The end-to-end benchmarks run for tens of milliseconds each, so they use
+    // one board for now; the harness rework gives them their own selection.
+    const Board& e2e = find_board(boards, "benchmark-4x4");
+
+    // Pointer trie
     RegisterBenchmark("BM_LoadWordTrie", BM_Load<Trie>)->Unit(ms);
     RegisterBenchmark("BM_ReadWordLists", BM_ReadWordLists)->Unit(ms);
     RegisterBenchmark("BM_InsertWordsIntoTrie", BM_Insert<Trie>)->Unit(ms);
     RegisterBenchmark("BM_SerializeTrie", BM_Serialize<Trie>)->Unit(ms);
     RegisterBenchmark("BM_DeserializeTrie", BM_Deserialize<Trie>)->Unit(ms);
-    RegisterBenchmark("BM_SolveBoard/3x3", BM_Solve<Trie>, k3x3)->Unit(us);
-    RegisterBenchmark("BM_SolveBoard/4x4", BM_Solve<Trie>, k4x4)->Unit(us);
-    RegisterBenchmark("BM_SolveBoard/5x5", BM_Solve<Trie>, k5x5)->Unit(us);
-    RegisterBenchmark("BM_SolveBoard/6x6", BM_Solve<Trie>, k6x6)->Unit(us);
-    RegisterBenchmark("BM_SolveBoard/7x7", BM_Solve<Trie>, k7x7)->Unit(us);
-    RegisterBenchmark("BM_SolveBoard/10x10", BM_Solve<Trie>, k10x10)->Unit(us);
-    RegisterBenchmark("BM_EndToEnd/4x4", BM_EndToEnd<Trie>, k4x4)->Unit(ms);
+    register_solves<Trie>("BM_SolveBoard/", boards);
+    RegisterBenchmark("BM_EndToEnd/" + e2e.name, BM_EndToEnd<Trie>, e2e)->Unit(ms);
     RegisterBenchmark("BM_Footprint/pointer", BM_Footprint<Trie>)->Unit(ms)->Iterations(1);
 
-    // Flat-array trie -- parallel names, no history to preserve.
+    // Flat-array trie
     RegisterBenchmark("BM_LoadFlatWordTrie", BM_Load<FlatTrie>)->Unit(ms);
     RegisterBenchmark("BM_InsertWordsIntoFlatTrie", BM_Insert<FlatTrie>)->Unit(ms);
     RegisterBenchmark("BM_SerializeFlatTrie", BM_Serialize<FlatTrie>)->Unit(ms);
     RegisterBenchmark("BM_DeserializeFlatTrie", BM_Deserialize<FlatTrie>)->Unit(ms);
-    RegisterBenchmark("BM_SolveFlatBoard/3x3", BM_Solve<FlatTrie>, k3x3)->Unit(us);
-    RegisterBenchmark("BM_SolveFlatBoard/4x4", BM_Solve<FlatTrie>, k4x4)->Unit(us);
-    RegisterBenchmark("BM_SolveFlatBoard/5x5", BM_Solve<FlatTrie>, k5x5)->Unit(us);
-    RegisterBenchmark("BM_SolveFlatBoard/6x6", BM_Solve<FlatTrie>, k6x6)->Unit(us);
-    RegisterBenchmark("BM_SolveFlatBoard/7x7", BM_Solve<FlatTrie>, k7x7)->Unit(us);
-    RegisterBenchmark("BM_SolveFlatBoard/10x10", BM_Solve<FlatTrie>, k10x10)->Unit(us);
-    RegisterBenchmark("BM_EndToEndFlat/4x4", BM_EndToEnd<FlatTrie>, k4x4)->Unit(ms);
+    register_solves<FlatTrie>("BM_SolveFlatBoard/", boards);
+    RegisterBenchmark("BM_EndToEndFlat/" + e2e.name, BM_EndToEnd<FlatTrie>, e2e)->Unit(ms);
     RegisterBenchmark("BM_Footprint/flat", BM_Footprint<FlatTrie>)->Unit(ms)->Iterations(1);
 
     // Sparse (bitmap) trie -- bulk built, so Insert measures sort + build.
@@ -264,29 +293,26 @@ void register_benchmarks() {
     RegisterBenchmark("BM_InsertWordsIntoSparseTrie", BM_Insert<SparseTrie>)->Unit(ms);
     RegisterBenchmark("BM_SerializeSparseTrie", BM_Serialize<SparseTrie>)->Unit(ms);
     RegisterBenchmark("BM_DeserializeSparseTrie", BM_Deserialize<SparseTrie>)->Unit(ms);
-    RegisterBenchmark("BM_SolveSparseBoard/3x3", BM_Solve<SparseTrie>, k3x3)->Unit(us);
-    RegisterBenchmark("BM_SolveSparseBoard/4x4", BM_Solve<SparseTrie>, k4x4)->Unit(us);
-    RegisterBenchmark("BM_SolveSparseBoard/5x5", BM_Solve<SparseTrie>, k5x5)->Unit(us);
-    RegisterBenchmark("BM_SolveSparseBoard/6x6", BM_Solve<SparseTrie>, k6x6)->Unit(us);
-    RegisterBenchmark("BM_SolveSparseBoard/7x7", BM_Solve<SparseTrie>, k7x7)->Unit(us);
-    RegisterBenchmark("BM_SolveSparseBoard/10x10", BM_Solve<SparseTrie>, k10x10)->Unit(us);
-    RegisterBenchmark("BM_EndToEndSparse/4x4", BM_EndToEnd<SparseTrie>, k4x4)->Unit(ms);
+    register_solves<SparseTrie>("BM_SolveSparseBoard/", boards);
+    RegisterBenchmark("BM_EndToEndSparse/" + e2e.name, BM_EndToEnd<SparseTrie>, e2e)->Unit(ms);
     RegisterBenchmark("BM_Footprint/sparse", BM_Footprint<SparseTrie>)->Unit(ms)->Iterations(1);
 
     // Linear solver -- no trie, so no load/insert/serialize counterparts.
-    RegisterBenchmark("BM_LinearSolve/3x3", BM_LinearSolve, k3x3)->Unit(us);
-    RegisterBenchmark("BM_LinearSolve/4x4", BM_LinearSolve, k4x4)->Unit(us);
-    RegisterBenchmark("BM_LinearSolve/5x5", BM_LinearSolve, k5x5)->Unit(us);
-    RegisterBenchmark("BM_LinearSolve/6x6", BM_LinearSolve, k6x6)->Unit(us);
-    RegisterBenchmark("BM_LinearSolve/7x7", BM_LinearSolve, k7x7)->Unit(us);
-    RegisterBenchmark("BM_LinearSolve/10x10", BM_LinearSolve, k10x10)->Unit(us);
+    for (const Board& b : boards) {
+        RegisterBenchmark("BM_LinearSolve/" + b.name, BM_LinearSolve, b)->Unit(us);
+    }
 }
 
 }  // namespace
 
 // Hand-rolled equivalent of BENCHMARK_MAIN(), so registration can run first.
 int main(int argc, char** argv) {
-    register_benchmarks();
+    try {
+        register_benchmarks(load_boards());
+    } catch (const std::exception& e) {
+        std::cerr << "bench: " << e.what() << "\n";
+        return 1;
+    }
 
     benchmark::Initialize(&argc, argv);
     if (benchmark::ReportUnrecognizedArguments(argc, argv)) {
