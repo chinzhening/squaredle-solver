@@ -50,3 +50,20 @@ void save_trie(const std::filesystem::path& path, const SparseTrie& trie, std::u
  * incompatible build.
  */
 SparseTrie load_trie(const std::filesystem::path& path);
+
+/**
+ * @brief Where the trie artifact lives: SQUAREDLE_TRIE_PATH if set and not
+ * empty, otherwise the path CMake compiles in (words.trie beside the binary).
+ */
+std::filesystem::path trie_path();
+
+/**
+ * @brief The trie to solve with: the artifact at trie_path() if it loads,
+ * otherwise one built from the word lists.
+ *
+ * Falls back to the word lists with a warning on stderr.
+ *
+ * @throws std::runtime_error if the artifact cannot be loaded and the word lists cannot be read
+ * either.
+ */
+SparseTrie load_trie_or_build();

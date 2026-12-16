@@ -51,10 +51,16 @@ target_compile_features(solver_core PUBLIC cxx_std_23)
 target_include_directories(solver_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_compile_options(solver_core PUBLIC -Wall -Wextra -Wpedantic)
 
-# Read word lists straight from the source tree; overriden by env variable SQUAREDLE_DATA_DIR
+# Default word list folder, compiled in as DATA_DIR. Change it at configure time
+# with -DSQUAREDLE_DATA_DIR=...; at run time SQUAREDLE_WORDLIST_DIR overrides it.
 set(SQUAREDLE_DATA_DIR "${PROJECT_SOURCE_DIR}/data/wordlists" CACHE PATH "Word list folder")
+# Default trie artifact path, compiled in as TRIE_PATH: beside the binary. Change
+# it at configure time with -DSQUAREDLE_TRIE_PATH=...; at run time
+# SQUAREDLE_TRIE_PATH overrides it. Generate the file with build_trie.
+set(SQUAREDLE_TRIE_PATH "${CMAKE_BINARY_DIR}/words.trie" CACHE FILEPATH "Trie artifact path")
 target_compile_definitions(solver_core PRIVATE
     DATA_DIR="${SQUAREDLE_DATA_DIR}"
+    TRIE_PATH="${SQUAREDLE_TRIE_PATH}"
 )
 
 add_executable(main src/main.cpp)

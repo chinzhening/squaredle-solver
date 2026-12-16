@@ -2,7 +2,7 @@
  * @file main.cpp
  * @brief Entry point for the Squaredle Solver program.
  *
- * This program takes a board on the command line, loads a word Trie, solves
+ * This program takes a board on the command line, loads a SparseTrie, solves
  * the board to find valid words, and writes them to stdout one per line.
  */
 
@@ -15,7 +15,7 @@
 
 #include "io.h"
 #include "solver.h"
-#include "trie.h"
+#include "sparse_trie.h"
 
 namespace {
 
@@ -125,8 +125,8 @@ int main(int argc, char* argv[]) {
 
         validate_letters(letters);
 
-        const Trie wordTrie = Trie::from_words(read_words_from_files());
-        TrieAutomaton automaton{wordTrie};
+        const SparseTrie wordTrie = load_trie_or_build();
+        const SparseTrieAutomaton automaton{wordTrie};
 
         std::unordered_set<std::string> words;
         if (want_stats) {

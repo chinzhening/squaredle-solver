@@ -7,15 +7,20 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <system_error>
 #include <type_traits>
 #include <vector>
 
-// CMake fallback
+// CMake fallback for data dir
 #ifndef DATA_DIR
 #define DATA_DIR "data/wordlists"
+#endif
+
+#ifndef TRIE_PATH
+#define TRIE_PATH "words.trie"
 #endif
 
 namespace {
@@ -197,4 +202,26 @@ SparseTrie load_trie(const std::filesystem::path& path) {
 
     const std::vector<std::uint8_t> payload(payload_data, payload_data + payload_size);
     return SparseTrie::deserialize(payload);
+}
+
+std::filesystem::path trie_path() {
+    if (const char* env = std::getenv("SQUAREDLE_TRIE_PATH"); env && *env) return env;
+    return TRIE_PATH;
+}
+
+SparseTrie load_trie_or_build() {
+    const auto path = trie_path();
+    try {
+        return load_trie(path);
+    } catch (const std::exception& artifact_error) {
+        std::vector<std::string> words;
+        try {
+            words = read_words_from_files();
+        } catch (const std::exception& wordlist_error) {
+            throw std::runtime_error(std::string(artifact_error.what()) + "; and " +
+                                     wordlist_error.what());
+        }
+        std::cerr << "warning: " << artifact_error.what() << "; building from word lists\n";
+        return SparseTrie::from_words(words);
+    }
 }
