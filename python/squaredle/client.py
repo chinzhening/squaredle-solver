@@ -13,7 +13,7 @@ from playwright.async_api import (
     async_playwright,
 )
 
-from squaredle.board import BoardInfo
+from squaredle.board import MAX_BOARD_SIZE, MIN_BOARD_SIZE, BoardInfo
 from squaredle.results import SolutionState, WordOutcomes, classify, parse_solution
 
 # Solution blobs for one board only. The mode is an argument rather than a
@@ -96,7 +96,10 @@ def _extract_letters(board: Tag) -> str:
 
 def _extract_board_size(count: int) -> int:
     board_size = math.isqrt(count)
-    if board_size * board_size != count or not 3 <= board_size <= 10:
+    if (
+        board_size * board_size != count
+        or not MIN_BOARD_SIZE <= board_size <= MAX_BOARD_SIZE
+    ):
         raise ValueError(f"Unable to determine board size: {count} spaces found")
     return board_size
 

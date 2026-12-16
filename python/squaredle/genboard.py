@@ -20,9 +20,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from squaredle.board import BoardInfo
+from squaredle.board import MAX_BOARD_SIZE, MIN_BOARD_SIZE, BoardInfo
 from squaredle.config import PROJECT_ROOT
-from squaredle.fixture import format_in, write_fixture
+from squaredle.fixture import write_fixture
 
 WORD_LISTS = ("NWL2023.txt", "long_words.txt")
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -44,8 +44,10 @@ def letter_weights() -> dict[str, int]:
 
 def generate(size: int, seed: int, blanks: int) -> BoardInfo:
     cells = size * size
-    if not 3 <= size <= 10:
-        raise ValueError(f"size must be between 3 and 10, got {size}")
+    if not MIN_BOARD_SIZE <= size <= MAX_BOARD_SIZE:
+        raise ValueError(
+            f"size must be in [{MIN_BOARD_SIZE},{MAX_BOARD_SIZE}], got {size}"
+        )
     if not 0 <= blanks < cells:
         raise ValueError(f"blanks must be between 0 and {cells - 1}, got {blanks}")
 
@@ -80,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     words = len(out_path.read_text(encoding="utf-8").split())
-    print(f"{in_path.relative_to(PROJECT_ROOT)}: {format_in(board)}")
+    print(f"{in_path.relative_to(PROJECT_ROOT)}: {board.to_text()}")
     print(f"{out_path.relative_to(PROJECT_ROOT)}: {words} words")
     return 0
 

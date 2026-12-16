@@ -100,7 +100,7 @@ def test_build_trie_output_is_well_formed_and_deterministic(tmp_path: Path) -> N
 def test_artifact_and_fallback_agree(
     in_path: Path, artifact: Path, tmp_path: Path
 ) -> None:
-    board = BoardInfo.from_file(in_path)
+    board = BoardInfo.from_text(in_path.read_text(encoding="utf-8"))
 
     loaded = run_main(board, artifact)
     fallback = run_main(board, tmp_path / "missing.trie")

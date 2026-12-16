@@ -34,15 +34,6 @@ def name_from_url(url: str) -> str:
     return names[0]
 
 
-def format_rating(rating: float) -> str:
-    """2.0 -> "2", 2.5 -> "2.5", matching the existing fixtures."""
-    return str(int(rating)) if rating.is_integer() else str(rating)
-
-
-def format_in(board: BoardInfo) -> str:
-    return f"{format_rating(board.rating)} {board.letters} {board.board_size}"
-
-
 async def scrape(url: str) -> BoardInfo:
     client = PlaywrightSquaredleClient()
     await client.start()
@@ -68,7 +59,7 @@ def write_fixture(board: BoardInfo, name: str, force: bool) -> tuple[Path, Path]
     words = solve(board)
 
     # No trailing newline on .in, matching the existing fixtures.
-    in_path.write_text(format_in(board), encoding="utf-8")
+    in_path.write_text(board.to_text(), encoding="utf-8")
     out_path.write_text("".join(f"{w}\n" for w in words), encoding="utf-8")
     return in_path, out_path
 
@@ -93,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     words = len(out_path.read_text(encoding="utf-8").split())
-    print(f"{in_path.relative_to(PROJECT_ROOT)}: {format_in(board)}")
+    print(f"{in_path.relative_to(PROJECT_ROOT)}: {board.to_text()}")
     print(f"{out_path.relative_to(PROJECT_ROOT)}: {words} words")
     return 0
 
