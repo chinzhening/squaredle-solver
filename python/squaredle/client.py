@@ -1,3 +1,5 @@
+import contextlib
+import json
 import logging
 from types import TracebackType
 from typing import Protocol, Self
@@ -27,6 +29,21 @@ _READ_SOLUTIONS_JS = """
         return Object.keys(localStorage)
             .filter(k => re.test(k))
             .map(k => ({ key: k, value: localStorage.getItem(k) }));
+    }
+"""
+
+# The raw stored solution for the current mode. This changes whenever a word
+# is recorded.
+_SOLUTION_SIGNATURE_JS = """
+    (xp) => {
+        const re = xp
+            ? /^squaredle-\\d{4}\\/\\d{2}\\/\\d{2}-xp-solution$/
+            : /^squaredle-\\d{4}\\/\\d{2}\\/\\d{2}-solution$/;
+        return Object.keys(localStorage)
+            .filter(k => re.test(k))
+            .sort()
+            .map(k => k + "=" + localStorage.getItem(k))
+            .join("|");
     }
 """
 
@@ -120,9 +137,12 @@ class PlaywrightSquaredleClient:
     async def input_words(self, words: list[str]) -> WordOutcomes | None:
 
         logging.info("Inputting found words...")
+        is_xp = "level=xp" in self.page.url
         for word in words:
+            before = await self.page.evaluate(_SOLUTION_SIGNATURE_JS, is_xp)
             await self.page.type("body", word)
             await self.page.keyboard.press("Enter")
+            await self._wait_for_record(before, is_xp)
 
             await self._close_popups()
             await self._close_explainer()
@@ -176,6 +196,15 @@ class PlaywrightSquaredleClient:
             return None
 
         return states[0]
+
+    async def _wait_for_record(self, before: str, is_xp: bool) -> None:
+        """Wait until the game has recorded the word just entered."""
+        with contextlib.suppress(TimeoutError):
+            await self.page.wait_for_function(
+                f"(xp) => ({_SOLUTION_SIGNATURE_JS})(xp) !== {json.dumps(before)}",
+                arg=is_xp,
+                timeout=50,
+            )
 
     async def _close_popups(self) -> None:
         for popup in await self.page.query_selector_all(".popup"):
