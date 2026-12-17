@@ -15,8 +15,8 @@ make bench ARGS="--benchmark_filter='^solve/sparse/'"
 
 The word lists are required (see `../data/README.md`). Boards are the `*.in`
 fixtures in `tests/boards`; `SQUAREDLE_BOARD_DIR` points the suite at another
-folder. New boards come from `python -m squaredle.fixture <url>` (a real
-puzzle) or `python -m squaredle.genboard SIZE --seed N` (a generated one).
+folder. New boards come from `make fixture URL=<link>` (a real puzzle) or
+`make genboard SIZE=N SEED=S` (a generated one).
 
 For numbers you intend to compare, pin the process and quiet the machine:
 

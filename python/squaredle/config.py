@@ -1,3 +1,4 @@
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -8,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PACKAGE_ROOT = Path(__file__).resolve().parent  # python/squaredle
 PROJECT_ROOT = PACKAGE_ROOT.parent.parent  # repo root
+DEFAULT_WORDLIST_DIR = PROJECT_ROOT / "cpp" / "data" / "wordlists"
 
 # Derived here so neither workflow needs a SOLVER_PATH override.
 SOLVER_NAME = "main.exe" if sys.platform == "win32" else "main"
@@ -64,3 +66,21 @@ def get_config() -> Config:
     import side effect, so a bad MONGO_URI failed an import rather than a run.
     """
     return Config()
+
+
+def wordlist_dir() -> Path:
+    """The folder that holds the word lists.
+
+    SQUAREDLE_WORDLIST_DIR if it is set and not empty, else cpp/data/wordlists.
+    """
+    value = os.environ.get("SQUAREDLE_WORDLIST_DIR")
+    return Path(value) if value else DEFAULT_WORDLIST_DIR
+
+
+# The files the C++ binary reads from the word list folder (cpp/src/io.cpp)
+WORDLIST_FILES = ("NWL2023.txt", "long_words.txt")
+
+
+def wordlist_files() -> list[Path]:
+    """The word list paths, whether or not they exist."""
+    return [wordlist_dir() / name for name in WORDLIST_FILES]
