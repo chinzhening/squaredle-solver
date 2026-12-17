@@ -75,3 +75,12 @@ def wordlist_dir() -> Path:
     """
     value = os.environ.get("SQUAREDLE_WORDLIST_DIR")
     return Path(value) if value else DEFAULT_WORDLIST_DIR
+
+
+# The files the C++ binary reads from the word list folder (cpp/src/io.cpp)
+WORDLIST_FILES = ("NWL2023.txt", "long_words.txt")
+
+
+def wordlist_files() -> list[Path]:
+    """The word list paths, whether or not they exist."""
+    return [wordlist_dir() / name for name in WORDLIST_FILES]

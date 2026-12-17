@@ -9,9 +9,8 @@ from collections import Counter
 from collections.abc import Mapping
 
 from squaredle.board import BLANK, MAX_BOARD_SIZE, MIN_BOARD_SIZE, BoardInfo
-from squaredle.config import wordlist_dir
+from squaredle.config import wordlist_files
 
-WORD_LISTS = ("NWL2023.txt", "long_words.txt")
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 # The C++ drops words of three letters or fewer when it reads these lists
@@ -22,8 +21,8 @@ MIN_WORD_LENGTH = 4
 def letter_weights() -> dict[str, int]:
     """How often each letter occurs in the words the solver can find."""
     counts: Counter[str] = Counter()
-    for name in WORD_LISTS:
-        for word in (wordlist_dir() / name).read_text(encoding="utf-8").split():
+    for path in wordlist_files():
+        for word in path.read_text(encoding="utf-8").split():
             if len(word) >= MIN_WORD_LENGTH:
                 counts.update(word)
     return {c: counts[c] for c in ALPHABET if counts[c]}
