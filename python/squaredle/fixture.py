@@ -17,8 +17,7 @@ import logging
 import sys
 from urllib.parse import parse_qs, urlparse
 
-from squaredle.board import BoardInfo
-from squaredle.client import PlaywrightSquaredleClient, parse_board
+from squaredle.client import fetch_board
 from squaredle.config import PROJECT_ROOT
 from squaredle.fixtures import write_fixture
 from squaredle.solver import solve
@@ -30,15 +29,6 @@ def name_from_url(url: str) -> str:
     if not names or not names[0]:
         raise ValueError(f"No ?puzzle=<name> in {url}; pass --name instead")
     return names[0]
-
-
-async def scrape(url: str) -> BoardInfo:
-    client = PlaywrightSquaredleClient()
-    await client.start()
-    try:
-        return parse_board(await client.get_board_html(url))
-    finally:
-        await client.close()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -54,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         name = args.name or name_from_url(args.url)
-        board = asyncio.run(scrape(args.url))
+        board = asyncio.run(fetch_board(args.url))
         # Solve before writing anything, so a solver failure leaves no half fixture.
         words = solve(board)
         in_path, out_path = write_fixture(name, board, words, force=args.force)

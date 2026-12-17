@@ -1,12 +1,9 @@
 import asyncio
 import logging
 
-from squaredle.client import (
-    PlaywrightSquaredleClient,
-    SquaredleClient,
-    parse_board,
-)
+from squaredle.client import PlaywrightSquaredleClient
 from squaredle.config import get_config
+from squaredle.parse import parse_board
 from squaredle.solver import solve
 from squaredle.writers import SolveResult, build_writer
 
@@ -14,18 +11,13 @@ from squaredle.writers import SolveResult, build_writer
 async def main() -> None:
     config = get_config()
 
-    # Playwright setup
-    client: SquaredleClient = PlaywrightSquaredleClient()
-    await client.start()
-
     # TODO: use c++ bindings instead of temp directory
     # reduce file i/o from python and cpp and creates more options for interoperability
     # qn: is there a way to speedup trie generation. serializing the trie
     #     directly instead of re-generating it from scratch each time.
 
-    try:
-        board_html = await client.get_board_html(config.URL)
-        board_info = parse_board(board_html)
+    async with PlaywrightSquaredleClient() as client:
+        board_info = parse_board(await client.get_board_html(config.URL))
 
         words = solve(board_info)
         logging.info(f"Words found: {len(words)}")
@@ -47,10 +39,6 @@ async def main() -> None:
                     outcomes=outcomes,
                 )
             )
-
-    finally:
-        # Close the browser window
-        await client.close()
 
 
 if __name__ == "__main__":
