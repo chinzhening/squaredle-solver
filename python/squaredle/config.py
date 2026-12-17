@@ -36,6 +36,9 @@ class Config(BaseSettings):
     URL_XP: str = "https://squaredle.app/?level=xp"
     USE_XP: bool = False
 
+    # Playwright config
+    HEADLESS: bool = True
+
     # Solver binary built from cpp/
     SOLVER_PATH: Path = PROJECT_ROOT / "cpp" / "build" / SOLVER_NAME
 

@@ -72,7 +72,8 @@ class SquaredleClient(Protocol):
 
 
 class PlaywrightSquaredleClient:
-    def __init__(self) -> None:
+    def __init__(self, *, headless: bool = True) -> None:
+        self._headless = headless
         self._playwright: Playwright | None = None
         self._browser: Browser | None = None
         self._context: BrowserContext | None = None
@@ -105,8 +106,12 @@ class PlaywrightSquaredleClient:
 
     async def start(self) -> None:
         self._playwright = await async_playwright().start()
-        self._browser = await self._playwright.chromium.launch(headless=True)
-        self._context = await self._browser.new_context()
+        self._browser = await self._playwright.chromium.launch(headless=self._headless)
+        self._context = await self._browser.new_context(
+            # visible window has a default fixed size: 1280x720
+            # viewport overflows a smaller window and clips the board.
+            no_viewport=not self._headless,
+        )
         self._page = await self._context.new_page()
 
         self.page.set_default_timeout(5000)
