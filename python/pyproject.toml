@@ -51,6 +51,9 @@ warn_return_any = true
 warn_unused_ignores = true
 
 [tool.pytest.ini_options]
+markers = [
+    "needs_wordlist: needs the licensed word lists; skipped when they are absent",
+]
 testpaths = ["tests"]
 # Puts python/ on sys.path so `import squaredle` resolves. A package directory
 # alone is not enough: `uv run pytest` invokes the console script, which does

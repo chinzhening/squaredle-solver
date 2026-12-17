@@ -14,14 +14,12 @@ Squaredle puzzles: keep them apart from real boards when drawing conclusions.
 
 import argparse
 import logging
-import os
 import random
 import sys
 from collections import Counter
-from pathlib import Path
 
 from squaredle.board import MAX_BOARD_SIZE, MIN_BOARD_SIZE, BoardInfo
-from squaredle.config import PROJECT_ROOT
+from squaredle.config import PROJECT_ROOT, wordlist_dir
 from squaredle.fixture import write_fixture
 
 WORD_LISTS = ("NWL2023.txt", "long_words.txt")
@@ -30,13 +28,9 @@ ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 def letter_weights() -> dict[str, int]:
     """How often each letter occurs in the word lists (words of 4+ letters)."""
-    wordlist_dir = Path(
-        os.environ.get("SQUAREDLE_WORDLIST_DIR")
-        or PROJECT_ROOT / "cpp" / "data" / "wordlists"
-    )
     counts: Counter[str] = Counter()
     for name in WORD_LISTS:
-        for word in (wordlist_dir / name).read_text(encoding="utf-8").split():
+        for word in (wordlist_dir() / name).read_text(encoding="utf-8").split():
             if len(word) > 3:
                 counts.update(word)
     return {c: counts[c] for c in ALPHABET if counts[c]}
