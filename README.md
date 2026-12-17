@@ -1,17 +1,33 @@
-# squaredle-solver
+<h1 align="center">squaredle-solver</h1>
 
-Solves [Squaredle](https://squaredle.app/). Client and solver are separated: the Python client scrapes the board and plays the game,
-while the C++ solver is a standalone executable that solves the board using a backtracking algorithm routed through a character automaton (Trie).
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.1.0-de7979" alt="version 0.1.0">
+  <img src="https://img.shields.io/badge/status-experimental-7c1f1f" alt="status: experimental">
+  <a href="https://github.com/chinzhening/squaredle-solver/actions/workflows/ci.yml">
+    <img src="https://github.com/chinzhening/squaredle-solver/actions/workflows/ci.yml/badge.svg?branch=main" alt="ci">
+  </a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white" alt="C++ 23">
+  <img src="https://img.shields.io/badge/python-3.13%2B-3776AB?logo=python&logoColor=white" alt="Python 3.13+">
+</p>
+
+Solves [Squaredle](https://squaredle.app/). Client and solver are separated: the Python client
+scrapes the board and plays the game, while the C++ solver is a standalone executable that solves
+the board using a backtracking algorithm routed through a character automaton (Trie).
+
+![The solver playing today's puzzle, terminal on the left and the browser on the right](https://github.com/user-attachments/assets/c3f4a2dd-898d-4e6a-9252-90c3d0f786f7)
 
 ## requirements
 
 - Linux
-- [uv](https://docs.astral.sh/uv/) (installs Python and its dependencies)
+- [uv](https://docs.astral.sh/uv/) (installs Python 3.13+ and its dependencies)
 - g++ with C++23 support, CMake 3.20+ and make
 
 ## setup
 
-Install system dependencies. On other distros, install the tools listed under requirements with your package manager.
+Install system dependencies. On other distros, install the tools listed under requirements with
+your package manager.
 
 ```bash
 # Arch
@@ -37,7 +53,23 @@ sudo python/.venv/bin/playwright install-deps chromium
 
 ## usage
 
-Run `make` to list all commands. `make run` plays today's puzzle without saving.
+Run `make` to list all commands.
+
+```bash
+make run                                           # play today's puzzle
+ENABLE_MONGO_WRITER=false HEADLESS=false make run  # visible play without saving
+```
+
+Settings come from the environment or `python/.env`, and `python/.env.example` lists
+them all. `HEADLESS=false` shows the browser window. Results are written to MongoDB
+when `ENABLE_MONGO_WRITER` is on.
+
+The solver is a standalone executable documented in [`cpp/CLI.md`](cpp/CLI.md) and can
+be run via the command line:
+
+```bash
+cpp/build/main QUAIHMTNCEIMSSCR 4
+```
 
 ## result schema
 
@@ -79,21 +111,18 @@ A null `outcomes` means the run measured nothing, not nothing rejected.
 
 Timings come from [Google Benchmark](https://github.com/google/benchmark), pinned to
 `v1.9.5` and fetched automatically on first use. It is gated behind
-`-DBUILD_BENCHMARKS=ON`, so `make bench` needs no network and pulls in no
+`-DBUILD_BENCHMARKS=ON`, so a normnal build needs no network and pulls in no
 dependencies.
 
 ```bash
-# Build and run the whole suite; optionally forward Google Benchmark arguments
-make bench
-make bench ARGS="--benchmark_filter=BM_SolveBoard"
-
-# Use cpp/build/bench to run the build binary directly
-cpp/build/bench --benchmark_filter="BM_LoadWordTrie|BM_EndToEnd"
-cpp/build/bench --benchmark_list_tests=true
++make bench                                           # run full test suite
++make bench ARGS="--benchmark_list_tests=true"        # lists the names
++make bench ARGS="--benchmark_filter='^solve/sparse/'"
 ```
 
-Registered benchmarks: `BM_LoadWordTrie`, `BM_SolveBoard/{3x3,4x4,5x5}` and
-`BM_EndToEnd/4x4`. Boards are transcribed from `tests/boards`.
+Benchmarks follow the naming convention `<what>/<solver>[/<board>]`, for
+`load_and_solve/sparse/<board>`, which loads the artifact and solves, as
+production does. Anchor filters with `^`.
 
 ### diagnostic counters
 
@@ -108,15 +137,18 @@ cpp/build/main QUAIHMTNCEIMSSCR 4 --stats
 
 ```
 .
+├── CONTIRBUTING.md
 ├── LICENSE
 ├── Makefile
 ├── README.md
 ├── cpp
+│   ├── CLI.md
 │   ├── CMakeLists.txt
 │   ├── bench
 │   │   ├── bench_main.cpp
 │   │   └── README.md
 │   ├── data
+│   │   └── README.md
 │   └── src
 ├── python
 │   ├── squaredle
@@ -134,17 +166,6 @@ cpp/build/main QUAIHMTNCEIMSSCR 4 --stats
 │   │   ├── solver.py
 │   │   └── writers.py
 │   ├── tests
-│   │   ├── conftest.py
-│   │   ├── test_artifact.py
-│   │   ├── test_board.py
-│   │   ├── test_cli.py
-│   │   ├── test_config.py
-│   │   ├── test_fixtures.py
-│   │   ├── test_generate.py
-│   │   ├── test_parse.py
-│   │   ├── test_results.py
-│   │   ├── test_share.py
-│   │   └── test_solver.py
 │   ├── pyproject.toml
 │   ├── uv.lock
 │   └── .env.example

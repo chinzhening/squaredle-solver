@@ -12,7 +12,7 @@ from squaredle.writers import SolveResult, build_writer
 async def run() -> None:
     config = get_config()
 
-    async with PlaywrightSquaredleClient() as client:
+    async with PlaywrightSquaredleClient(headless=config.HEADLESS) as client:
         board_info = parse_board(await client.get_board_html(config.URL))
 
         words = solve(board_info)

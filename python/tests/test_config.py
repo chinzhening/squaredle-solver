@@ -3,13 +3,22 @@
 from pathlib import Path
 
 import pytest
+from pydantic_settings import SettingsConfigDict
 
 from squaredle.config import (
     DEFAULT_WORDLIST_DIR,
     WORDLIST_FILES,
+    Config,
     wordlist_dir,
     wordlist_files,
 )
+
+
+class IsolatedConfig(Config):
+    """Config that ignores python/.env, so a developer's own file cannot leak into a
+    test."""
+
+    model_config = SettingsConfigDict(env_file=None)
 
 
 def test_defaults_to_the_checkout(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -34,3 +43,13 @@ def test_wordlist_files_follow_the_directory(
 ) -> None:
     monkeypatch.setenv("SQUAREDLE_WORDLIST_DIR", str(tmp_path))
     assert wordlist_files() == [tmp_path / name for name in WORDLIST_FILES]
+
+
+def test_browser_is_headless_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("HEADLESS", raising=False)
+    assert IsolatedConfig().HEADLESS is True
+
+
+def test_headless_can_be_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HEADLESS", "false")
+    assert IsolatedConfig().HEADLESS is False
