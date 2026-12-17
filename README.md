@@ -122,13 +122,26 @@ cpp/build/main QUAIHMTNCEIMSSCR 4 --stats
 │   ├── squaredle
 │   │   ├── __main__.py
 │   │   ├── board.py
+│   │   ├── cli.py
 │   │   ├── client.py
 │   │   ├── config.py
+│   │   ├── daily.py
+│   │   ├── fixtures.py
+│   │   ├── generate.py
+│   │   ├── parse.py
 │   │   ├── results.py
 │   │   ├── share.py
 │   │   ├── solver.py
 │   │   └── writers.py
 │   ├── tests
+│   │   ├── conftest.py
+│   │   ├── test_artifact.py
+│   │   ├── test_board.py
+│   │   ├── test_cli.py
+│   │   ├── test_config.py
+│   │   ├── test_fixtures.py
+│   │   ├── test_generate.py
+│   │   ├── test_parse.py
 │   │   ├── test_results.py
 │   │   ├── test_share.py
 │   │   └── test_solver.py

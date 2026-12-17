@@ -39,11 +39,9 @@ A board's name is also its benchmark series: renaming a file renames the series.
 
 ## Adding a board
 
-    uv run --directory python python -m squaredle.fixture "<puzzle link>" [--name NAME]
-    uv run --directory python python -m squaredle.genboard SIZE --seed N [--blanks K]
+    make fixture URL="<puzzle link>" [NAME=<name>]     # a real puzzle
+    make genboard SIZE=8 SEED=1 [BLANKS=20]            # a generated one
 
-Both refuse to overwrite an existing board unless given `--force`.
-
-The test suite solves every `.in` and compares the result with its `.out`, and
-checks that every size from 3 to 10 has at least one board. The benchmarks run
-on all of them.
+Both refuse to overwrite an existing board unless given `ARGS=--force`. They
+wrap `python -m squaredle fixture add` and `fixture generate`, which take the
+same options directly.
