@@ -12,11 +12,6 @@ from squaredle.writers import SolveResult, build_writer
 async def run() -> None:
     config = get_config()
 
-    # TODO: use c++ bindings instead of temp directory
-    # reduce file i/o from python and cpp and creates more options for interoperability
-    # qn: is there a way to speedup trie generation. serializing the trie
-    #     directly instead of re-generating it from scratch each time.
-
     async with PlaywrightSquaredleClient() as client:
         board_info = parse_board(await client.get_board_html(config.URL))
 
@@ -28,8 +23,6 @@ async def run() -> None:
         share_text = await client.get_results()
 
         # TODO: telegram (bot) writer -> possible but probably won't deploy
-
-        # set up run daily job on github actions
         async with build_writer(config) as writer:
             await writer.write(
                 SolveResult(

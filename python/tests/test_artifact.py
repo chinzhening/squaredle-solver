@@ -1,6 +1,5 @@
 """Tests for the trie artifact: building it, loading it, and falling back."""
 
-import os
 import struct
 import subprocess
 from collections.abc import Callable
@@ -11,6 +10,7 @@ import pytest
 from squaredle.board import BoardInfo
 from squaredle.config import get_config
 from squaredle.fixtures import fixture_names, read_board
+from squaredle.solver import run_solver
 
 SOLVER = get_config().SOLVER_PATH
 BUILD_TRIE = SOLVER.with_name("build_trie")
@@ -24,13 +24,7 @@ def run_main(
     board: BoardInfo, trie_path: Path, **env: str
 ) -> subprocess.CompletedProcess[str]:
     """Run the solver with SQUAREDLE_TRIE_PATH pointing at `trie_path`."""
-    return subprocess.run(
-        [str(SOLVER), board.letters, str(board.board_size)],
-        capture_output=True,
-        text=True,
-        check=False,
-        env={**os.environ, "SQUAREDLE_TRIE_PATH": str(trie_path), **env},
-    )
+    return run_solver(board, env={"SQUAREDLE_TRIE_PATH": str(trie_path), **env})
 
 
 def build_artifact(path: Path) -> None:
