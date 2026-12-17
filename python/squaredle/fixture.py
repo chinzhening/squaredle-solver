@@ -15,15 +15,13 @@ import argparse
 import asyncio
 import logging
 import sys
-from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from squaredle.board import BoardInfo
 from squaredle.client import PlaywrightSquaredleClient, parse_board
 from squaredle.config import PROJECT_ROOT
+from squaredle.fixtures import write_fixture
 from squaredle.solver import solve
-
-FIXTURE_DIR = PROJECT_ROOT / "tests" / "boards"
 
 
 def name_from_url(url: str) -> str:
@@ -43,27 +41,6 @@ async def scrape(url: str) -> BoardInfo:
         await client.close()
 
 
-def write_fixture(board: BoardInfo, name: str, force: bool) -> tuple[Path, Path]:
-    in_path = FIXTURE_DIR / f"{name}.in"
-    out_path = FIXTURE_DIR / f"{name}.out"
-
-    if not force:
-        existing = [p for p in (in_path, out_path) if p.exists()]
-        if existing:
-            raise FileExistsError(
-                f"{', '.join(p.name for p in existing)} already exists; "
-                "pass --force to overwrite"
-            )
-
-    # Solve before writing anything, so a solver failure leaves no half fixture.
-    words = solve(board)
-
-    # No trailing newline on .in, matching the existing fixtures.
-    in_path.write_text(board.to_text(), encoding="utf-8")
-    out_path.write_text("".join(f"{w}\n" for w in words), encoding="utf-8")
-    return in_path, out_path
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Turn a Squaredle puzzle link into a board fixture."
@@ -78,14 +55,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         name = args.name or name_from_url(args.url)
         board = asyncio.run(scrape(args.url))
-        in_path, out_path = write_fixture(board, name, args.force)
+        # Solve before writing anything, so a solver failure leaves no half fixture.
+        words = solve(board)
+        in_path, out_path = write_fixture(name, board, words, force=args.force)
     except Exception as e:
         logging.error(f"error: {e}")
         return 1
 
-    words = len(out_path.read_text(encoding="utf-8").split())
     print(f"{in_path.relative_to(PROJECT_ROOT)}: {board.to_text()}")
-    print(f"{out_path.relative_to(PROJECT_ROOT)}: {words} words")
+    print(f"{out_path.relative_to(PROJECT_ROOT)}: {len(words)} words")
     return 0
 
 

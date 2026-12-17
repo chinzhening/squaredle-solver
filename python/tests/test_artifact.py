@@ -9,10 +9,8 @@ from pathlib import Path
 import pytest
 
 from squaredle.board import BoardInfo
-from squaredle.config import PROJECT_ROOT, get_config
-
-FIXTURE_DIR = PROJECT_ROOT / "tests" / "boards"
-FIXTURES = sorted(FIXTURE_DIR.glob("*.in"))
+from squaredle.config import get_config
+from squaredle.fixtures import fixture_names, read_board
 
 SOLVER = get_config().SOLVER_PATH
 BUILD_TRIE = SOLVER.with_name("build_trie")
@@ -85,11 +83,9 @@ def test_build_trie_output_is_well_formed_and_deterministic(tmp_path: Path) -> N
 
 
 @pytest.mark.needs_wordlist
-@pytest.mark.parametrize("in_path", FIXTURES, ids=lambda p: p.stem)
-def test_artifact_and_fallback_agree(
-    in_path: Path, artifact: Path, tmp_path: Path
-) -> None:
-    board = BoardInfo.from_text(in_path.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("name", fixture_names())
+def test_artifact_and_fallback_agree(name: str, artifact: Path, tmp_path: Path) -> None:
+    board = read_board(name)
 
     loaded = run_main(board, artifact)
     fallback = run_main(board, tmp_path / "missing.trie")

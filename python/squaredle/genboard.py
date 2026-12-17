@@ -20,7 +20,8 @@ from collections import Counter
 
 from squaredle.board import MAX_BOARD_SIZE, MIN_BOARD_SIZE, BoardInfo
 from squaredle.config import PROJECT_ROOT, wordlist_dir
-from squaredle.fixture import write_fixture
+from squaredle.fixtures import write_fixture
+from squaredle.solver import solve
 
 WORD_LISTS = ("NWL2023.txt", "long_words.txt")
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -70,14 +71,14 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         board = generate(args.size, args.seed, args.blanks)
-        in_path, out_path = write_fixture(board, name, args.force)
+        words = solve(board)
+        in_path, out_path = write_fixture(name, board, words, force=args.force)
     except Exception as e:
         logging.error(f"error: {e}")
         return 1
 
-    words = len(out_path.read_text(encoding="utf-8").split())
     print(f"{in_path.relative_to(PROJECT_ROOT)}: {board.to_text()}")
-    print(f"{out_path.relative_to(PROJECT_ROOT)}: {words} words")
+    print(f"{out_path.relative_to(PROJECT_ROOT)}: {len(words)} words")
     return 0
 
 

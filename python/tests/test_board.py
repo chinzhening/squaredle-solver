@@ -5,13 +5,13 @@ import dataclasses
 import pytest
 
 from squaredle.board import MAX_BOARD_SIZE, MIN_BOARD_SIZE, BoardInfo
-from squaredle.config import PROJECT_ROOT
-
-FIXTURE = sorted((PROJECT_ROOT / "tests" / "boards").glob("*.in"))[0]
+from squaredle.fixtures import fixture_names, fixture_paths
 
 
-def test_fixture_text_round_trips() -> None:
-    text = FIXTURE.read_text(encoding="utf-8").strip()
+@pytest.mark.parametrize("name", fixture_names())
+def test_fixture_text_round_trips(name: str) -> None:
+    in_path, _ = fixture_paths(name)
+    text = in_path.read_text(encoding="utf-8").strip()
     assert BoardInfo.from_text(text).to_text() == text
 
 
