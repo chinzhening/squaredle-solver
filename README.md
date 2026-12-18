@@ -111,13 +111,14 @@ A null `outcomes` means the run measured nothing, not nothing rejected.
 
 Timings come from [Google Benchmark](https://github.com/google/benchmark), pinned to
 `v1.9.5` and fetched automatically on first use. It is gated behind
-`-DBUILD_BENCHMARKS=ON`, so a normnal build needs no network and pulls in no
-dependencies.
+`-DBUILD_BENCHMARKS=ON`, so a normal build needs no network and pulls in no
+dependencies. The history of these timings, one point per commit, is at
+[squaredle-perf.chinzhening.dev](https://squaredle-perf.chinzhening.dev).
 
 ```bash
-+make bench                                           # run full test suite
-+make bench ARGS="--benchmark_list_tests=true"        # lists the names
-+make bench ARGS="--benchmark_filter='^solve/sparse/'"
+make bench                                            # run the whole benchmark suite
+make bench ARGS="--benchmark_list_tests=true"         # lists the names
+make bench ARGS="--benchmark_filter='^load_and_solve/sparse/'"
 ```
 
 Benchmarks follow the naming convention `<what>/<solver>[/<board>]`, for
